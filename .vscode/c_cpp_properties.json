@@ -1,0 +1,16 @@
+{
+  "version": 4,
+  "configurations": [
+    {
+      "name": "windows-clang-x64",
+      "includePath": [
+        "${workspaceFolder}/**",
+        "C:/SFML-2.4.2/include"
+      ],
+      "compilerPath": "C:/Program Files (x86)/Dev-Cpp/MinGW64/bin/g++.exe",
+      "cppStandard": "c++14",
+      "intelliSenseMode": "windows-clang-x64",
+      "cStandard": "${default}"
+    }
+  ]
+}

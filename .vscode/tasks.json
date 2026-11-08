@@ -1,0 +1,25 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build sfml",
+      "type": "process",
+      "command": "cmd",
+      "args": ["/c", "build.bat"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "run sfml",
+      "type": "process",
+      "command": "${workspaceFolder}/bin/SimulasiBilliard.exe",
+      "options": { "cwd": "${workspaceFolder}/bin" }
+    },
+    {
+      "label": "build and run",
+      "dependsOn": ["build sfml", "run sfml"],
+      "dependsOrder": "sequence",
+      "group": { "kind": "build", "isDefault": true }
+    }
+  ]
+}
