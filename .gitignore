@@ -1,2 +1,5 @@
 bin/*.exe
 *.o
+config.bat
+.vscode/*
+!.vscode/tasks.json
