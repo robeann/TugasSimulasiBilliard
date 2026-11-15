@@ -1,10 +1,14 @@
 #include "AimGuide.h"
+#include "PhysicsEngine.h"
 #include <cmath>
 #include <algorithm>
 
 namespace {
     const float AIM_LINE_THICKNESS = 4.f;
     const float AIM_TARGET_THICKNESS = 3.f;
+    const float AIM_LINE_SHORTENING = 8.f;
+    const float AIM_TARGET_LENGTH = 55.f;
+    const float AIM_REBOUND_LENGTH = 48.f;
 
     void drawSolidLine(sf::RenderTarget& window, const sf::Vector2f& start,
                        const sf::Vector2f& end, float thickness, sf::Color color)
@@ -22,7 +26,8 @@ namespace {
     }
 }
 
-AimGuide::AimGuide() : bounds_(0, 0, 0, 0), radius_(12.f), hasTarget_(false) {}
+AimGuide::AimGuide()
+    : bounds_(0, 0, 0, 0), radius_(12.f), hasTarget_(false) {}
 AimGuide::AimGuide(const sf::FloatRect& bounds)
     : bounds_(bounds), radius_(12.f), hasTarget_(false) {}
 
@@ -66,21 +71,44 @@ void AimGuide::calculate(const Ball& cueBall, const std::vector<Ball>& balls, fl
         float len = std::sqrt(n.x * n.x + n.y * n.y);
         if (len > 0.f) { n.x /= len; n.y /= len; }
         targetDirection_ = n;
+
+        const float incomingAlongNormal = d.x * n.x + d.y * n.y;
+        const float collisionImpulseFactor =
+            (1.f + PhysicsConfig::DEFAULT_RESTITUTION) * 0.5f;
+        cueReboundDirection_ = d - n * (incomingAlongNormal * collisionImpulseFactor);
+        const float reboundLength = std::sqrt(
+            cueReboundDirection_.x * cueReboundDirection_.x +
+            cueReboundDirection_.y * cueReboundDirection_.y);
+        if (reboundLength > 0.0001f)
+        {
+            cueReboundDirection_.x /= reboundLength;
+            cueReboundDirection_.y /= reboundLength;
+        }
+        else
+            cueReboundDirection_ = d;
     }
     else
+    {
         targetDirection_ = sf::Vector2f(0.f, 0.f);
+        cueReboundDirection_ = sf::Vector2f(0.f, 0.f);
+    }
 }
 
 void AimGuide::draw(sf::RenderTarget& window) const
 {
     sf::Vector2f v = ghostPosition_ - cuePos_;
     float len = std::sqrt(v.x * v.x + v.y * v.y);
-    if (len >= 1.f)
+    const float availableLineLength = len - 2.f * radius_;
+    float shortening = 0.f;
+    if (availableLineLength > 1.f)
     {
         sf::Vector2f u(v.x / len, v.y / len);
-        drawSolidLine(window, cuePos_ + u * radius_, ghostPosition_ - u * radius_,
-                      AIM_LINE_THICKNESS, sf::Color(255, 255, 255, 150));
+        shortening = std::min(AIM_LINE_SHORTENING, availableLineLength * 0.25f);
+        drawSolidLine(window, cuePos_ + u * radius_,
+                      ghostPosition_ - u * (radius_ + shortening),
+                      AIM_LINE_THICKNESS, sf::Color(255, 255, 255, 255));
     }
+    const float mainGuideLength = std::max(0.f, availableLineLength - shortening);
 
     // ghost ball (lingkaran transparan dengan garis tepi)
     sf::CircleShape ghost(radius_, 40);
@@ -95,7 +123,15 @@ void AimGuide::draw(sf::RenderTarget& window) const
     if (hasTarget_)
     {
         drawSolidLine(window, targetPos_ + targetDirection_ * radius_,
-                      targetPos_ + targetDirection_ * (radius_ + 65.f),
-                      AIM_TARGET_THICKNESS, sf::Color(255, 255, 255, 150));
+                      targetPos_ + targetDirection_ * (radius_ + AIM_TARGET_LENGTH),
+                      AIM_TARGET_THICKNESS, sf::Color(255, 255, 255, 255));
+    }
+
+    if (hasTarget_ && mainGuideLength > 1.f)
+    {
+        const float reboundLength = std::min(AIM_REBOUND_LENGTH, mainGuideLength * 0.5f);
+        drawSolidLine(window, ghostPosition_ + cueReboundDirection_ * radius_,
+                      ghostPosition_ + cueReboundDirection_ * (radius_ + reboundLength),
+                      AIM_TARGET_THICKNESS, sf::Color(255, 255, 255, 255));
     }
 }
