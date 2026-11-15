@@ -26,6 +26,7 @@ private:
     sf::FloatRect bounds_;
     sf::Vector2f  ghostPosition_;      // posisi pusat bola putih saat menyentuh
     sf::Vector2f  targetDirection_;    // arah gerak bola target (vektor satuan)
+    sf::Vector2f  cueReboundDirection_;
     sf::Vector2f  cuePos_, targetPos_;
     float         radius_;
     bool          hasTarget_;
