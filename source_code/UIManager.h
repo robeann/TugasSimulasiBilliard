@@ -15,6 +15,9 @@ public:
     void drawMenu(sf::RenderWindow& window, sf::Vector2f mousePos);
     // Latar layar bermain + label mode + petunjuk kontrol (meja, bola, stik digambar oleh Game).
     void drawPlayBackground(sf::RenderWindow& window, bool versus);
+    static sf::FloatRect getPowerBarRect(int playerIndex);
+    void drawPowerBar(sf::RenderTarget& window, float power,
+                      int playerIndex = 0, bool showPercentage = false) const;
 
     MenuAction menuClick(sf::Vector2f mousePos) const;
     const sf::Font& getFont() const { return font; }

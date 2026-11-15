@@ -13,7 +13,7 @@ void Table::build()
 {
     const float x = bounds_.left, y = bounds_.top, w = bounds_.width, h = bounds_.height;
     const float c = cushion_, f = frame_;
-    const float pr = 22.f, spr = 20.f;      // radius lubang sudut / lubang tengah
+    const float pr = 21.f, spr = 21.f;      // radius tangkap: 1.75 kali radius bola (12 px)
 
     // 1) bingkai kayu: luar gelap + bevel dalam lebih terang
     sf::RectangleShape outer(sf::Vector2f(w + 2 * (c + f), h + 2 * (c + f)));

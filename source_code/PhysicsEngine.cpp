@@ -1,0 +1,217 @@
+#include "PhysicsEngine.h"
+#include <cmath>
+
+PhysicsEngine::PhysicsEngine(float friction,
+                             float restitution,
+                             float stopThreshold,
+                             int subSteps)
+    : friction_(friction), restitution_(restitution), stopThreshold_(stopThreshold),
+      subSteps_(subSteps > 0 ? subSteps : 1)
+{
+}
+
+void PhysicsEngine::update(std::vector<Ball>& balls, const Table& table, float dt)
+{
+    if (balls.empty()) return;
+
+    if (dt <= 0.f) return;
+
+    const float cappedDt = (dt > PhysicsConfig::MAX_STEP_DT) ? PhysicsConfig::MAX_STEP_DT : dt;
+    const float subDt = cappedDt / static_cast<float>(subSteps_);
+
+    for (int step = 0; step < subSteps_; ++step)
+    {
+        for (size_t i = 0; i < balls.size(); ++i)
+        {
+            if (!balls[i].isPocketed()) updateSingleBall(balls[i], subDt);
+        }
+
+        capturePocketedBalls(balls, table);
+        resolveBallCollisions(balls);
+        capturePocketedBalls(balls, table);
+
+        for (size_t i = 0; i < balls.size(); ++i)
+        {
+            if (!balls[i].isPocketed()) resolveWallCollisions(balls[i], table);
+        }
+
+        // TODO: SoundManager - putar suara tumbukan dan pantulan di sini nanti.
+    }
+}
+
+void PhysicsEngine::capturePocketedBalls(std::vector<Ball>& balls, const Table& table)
+{
+    for (size_t i = 0; i < balls.size(); ++i)
+    {
+        Ball& ball = balls[i];
+        if (ball.isPocketed()) continue;
+
+        for (int pocketIndex = 0; pocketIndex < table.getPocketCount(); ++pocketIndex)
+        {
+            if (!table.getPocket(pocketIndex).isBallInside(ball)) continue;
+
+            ball.setPocketed(true);
+            ball.setVelocity(sf::Vector2f(0.f, 0.f));
+            pocketedBallNumbers_.push_back(ball.getNumber());
+            // TODO: SoundManager - mainkan suara saat bola masuk kantong.
+            break;
+        }
+    }
+}
+
+bool PhysicsEngine::allBallsStopped(const std::vector<Ball>& balls) const
+{
+    for (size_t i = 0; i < balls.size(); ++i)
+    {
+        if (balls[i].isPocketed()) continue;
+        const sf::Vector2f v = balls[i].getVelocity();
+        const float speed = std::sqrt(v.x * v.x + v.y * v.y);
+        if (speed > stopThreshold_) return false;
+    }
+    return true;
+}
+
+void PhysicsEngine::updateSingleBall(Ball& ball, float dt) const
+{
+    if (ball.isPocketed()) return;
+
+    sf::Vector2f velocity = ball.getVelocity();
+    const float speed = std::sqrt(velocity.x * velocity.x + velocity.y * velocity.y);
+    if (speed > 0.f)
+    {
+        const float damped = speed * std::exp(-friction_ * dt);
+        if (damped < stopThreshold_)
+        {
+            velocity = sf::Vector2f(0.f, 0.f);
+        }
+        else
+        {
+            const float scale = damped / speed;
+            velocity.x *= scale;
+            velocity.y *= scale;
+        }
+        ball.setVelocity(velocity);
+    }
+
+    if (ball.getVelocity().x == 0.f && ball.getVelocity().y == 0.f) return;
+    ball.update(dt);
+}
+
+bool PhysicsEngine::isPocketMouth(const Ball& ball, const Table& table, int side) const
+{
+    const sf::FloatRect bounds = table.getBounds();
+    const sf::Vector2f position = ball.getPosition();
+    const float ballRadius = ball.getRadius();
+
+    for (int i = 0; i < table.getPocketCount(); ++i)
+    {
+        const Pocket& pocket = table.getPocket(i);
+        const sf::Vector2f center = pocket.getPosition();
+        const sf::Vector2f toPocket = center - position;
+        const sf::Vector2f velocity = ball.getVelocity();
+        if (toPocket.x * velocity.x + toPocket.y * velocity.y <= 0.f) continue;
+
+        float mouthWidth = pocket.getRadius() + ballRadius;
+        if ((side == 2 || side == 3) &&
+            std::abs(center.x - (bounds.left + bounds.width / 2.f)) <= 1.f)
+            mouthWidth = pocket.getRadius();
+
+        if (side == 0 && std::abs(center.x - bounds.left) <= pocket.getRadius() &&
+            std::abs(position.y - center.y) <= mouthWidth) return true;
+        if (side == 1 && std::abs(center.x - (bounds.left + bounds.width)) <= pocket.getRadius() &&
+            std::abs(position.y - center.y) <= mouthWidth) return true;
+        if (side == 2 && std::abs(center.y - bounds.top) <= pocket.getRadius() &&
+            std::abs(position.x - center.x) <= mouthWidth) return true;
+        if (side == 3 && std::abs(center.y - (bounds.top + bounds.height)) <= pocket.getRadius() &&
+            std::abs(position.x - center.x) <= mouthWidth) return true;
+    }
+    return false;
+}
+
+void PhysicsEngine::resolveWallCollisions(Ball& ball, const Table& table) const
+{
+    if (ball.isPocketed()) return;
+
+    const sf::FloatRect bounds = table.getBounds();
+    const float radius = ball.getRadius();
+    sf::Vector2f position = ball.getPosition();
+    sf::Vector2f velocity = ball.getVelocity();
+
+    if (position.x - radius < bounds.left && !isPocketMouth(ball, table, 0))
+    {
+        position.x = bounds.left + radius;
+        if (velocity.x < 0.f) velocity.x = -velocity.x * restitution_;
+    }
+    else if (position.x + radius > bounds.left + bounds.width && !isPocketMouth(ball, table, 1))
+    {
+        position.x = bounds.left + bounds.width - radius;
+        if (velocity.x > 0.f) velocity.x = -velocity.x * restitution_;
+    }
+
+    if (position.y - radius < bounds.top && !isPocketMouth(ball, table, 2))
+    {
+        position.y = bounds.top + radius;
+        if (velocity.y < 0.f) velocity.y = -velocity.y * restitution_;
+    }
+    else if (position.y + radius > bounds.top + bounds.height && !isPocketMouth(ball, table, 3))
+    {
+        position.y = bounds.top + bounds.height - radius;
+        if (velocity.y > 0.f) velocity.y = -velocity.y * restitution_;
+    }
+
+    ball.setPosition(position);
+    ball.setVelocity(velocity);
+}
+
+void PhysicsEngine::resolveBallCollisions(std::vector<Ball>& balls) const
+{
+    for (size_t i = 0; i < balls.size(); ++i)
+    {
+        Ball& a = balls[i];
+        if (a.isPocketed()) continue;
+
+        for (size_t j = i + 1; j < balls.size(); ++j)
+        {
+            Ball& b = balls[j];
+            if (b.isPocketed()) continue;
+
+            const sf::Vector2f delta = b.getPosition() - a.getPosition();
+            const float totalRadius = a.getRadius() + b.getRadius();
+            const float distanceSq = delta.x * delta.x + delta.y * delta.y;
+            if (distanceSq >= totalRadius * totalRadius) continue;
+
+            float distance = std::sqrt(distanceSq);
+            sf::Vector2f normal(0.f, 0.f);
+            if (distance > 0.0001f)
+            {
+                normal.x = delta.x / distance;
+                normal.y = delta.y / distance;
+            }
+            else
+            {
+                normal.x = 1.f;
+                normal.y = 0.f;
+                distance = 1.f;
+            }
+
+            const float overlap = totalRadius - distance;
+            sf::Vector2f aPos = a.getPosition();
+            sf::Vector2f bPos = b.getPosition();
+            aPos -= normal * (overlap * 0.5f);
+            bPos += normal * (overlap * 0.5f);
+            a.setPosition(aPos);
+            b.setPosition(bPos);
+
+            const sf::Vector2f va = a.getVelocity();
+            const sf::Vector2f vb = b.getVelocity();
+            const float vn = (va.x - vb.x) * normal.x + (va.y - vb.y) * normal.y;
+            if (vn <= 0.f) continue;
+
+            const float impulse = (1.f + restitution_) * vn / 2.f;
+            sf::Vector2f newVa = va - normal * impulse;
+            sf::Vector2f newVb = vb + normal * impulse;
+            a.setVelocity(newVa);
+            b.setVelocity(newVb);
+        }
+    }
+}

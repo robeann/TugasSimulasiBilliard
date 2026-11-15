@@ -3,7 +3,9 @@
 
 static const float PI_F = 3.14159265f;
 
-Cue::Cue() : angle_(0.f), power_(0.f), length_(520.f)
+Cue::Cue()
+    : angle_(0.f), power_(0.f), pull_(0.f), pressPos_(0.f, 0.f),
+      stickDir_(0.f, 0.f), isPulling_(false), length_(520.f)
 {
     // bagian stik dari ujung (x = 0) ke pangkal (x = length_)
     addPart(0.f,   5.f,   sf::Color(70, 140, 190));    // kulit tip (biru)
@@ -45,29 +47,49 @@ void Cue::addPart(float x0, float x1, const sf::Color& warna)
 
 void Cue::setAngle(const sf::Vector2f& mousePos, const sf::Vector2f& cueBallPos)
 {
-    angle_ = std::atan2(mousePos.y - cueBallPos.y, mousePos.x - cueBallPos.x);
+    if (!isPulling_)
+        angle_ = std::atan2(mousePos.y - cueBallPos.y, mousePos.x - cueBallPos.x);
 }
 
-void Cue::setPower(float value)
+void Cue::beginPull(const sf::Vector2f& mousePos)
 {
-    if (value < 0.f)   value = 0.f;
-    if (value > 100.f) value = 100.f;
-    power_ = value;
+    pressPos_ = mousePos;
+    stickDir_ = sf::Vector2f(-std::cos(angle_), -std::sin(angle_));
+    pull_ = 0.f;
+    power_ = 0.f;
+    isPulling_ = true;
+}
+
+void Cue::updatePull(const sf::Vector2f& mousePos)
+{
+    if (!isPulling_) return;
+
+    const sf::Vector2f displacement = mousePos - pressPos_;
+    pull_ = displacement.x * stickDir_.x + displacement.y * stickDir_.y;
+    if (pull_ < 0.f) pull_ = 0.f;
+    if (pull_ > maxPull()) pull_ = maxPull();
+    power_ = pull_ / maxPull();
+}
+
+void Cue::cancelPull()
+{
+    pull_ = 0.f;
+    power_ = 0.f;
+    isPulling_ = false;
 }
 
 void Cue::shoot(Ball& cueBall)
 {
-    float speed = power_ / 100.f * maxSpeed();
+    float speed = power_ * maxSpeed();
     cueBall.setVelocity(sf::Vector2f(std::cos(angle_) * speed, std::sin(angle_) * speed));
-    power_ = 0.f;
+    cancelPull();
 }
 
 void Cue::draw(sf::RenderTarget& window, const Ball& cueBall) const
 {
     // stik berada di belakang bola putih; makin besar power, makin ditarik ke belakang
     sf::Vector2f dir(std::cos(angle_), std::sin(angle_));
-    float pull = 3.f + power_ / 100.f * 90.f;
-    sf::Vector2f tip = cueBall.getPosition() - dir * (cueBall.getRadius() + pull);
+    sf::Vector2f tip = cueBall.getPosition() - dir * (cueBall.getRadius() + 3.f + pull_);
     float derajat = angle_ * 180.f / PI_F + 180.f;
 
     sf::Transform bayangan;
