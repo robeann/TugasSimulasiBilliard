@@ -2,6 +2,26 @@
 #include <cmath>
 #include <algorithm>
 
+namespace {
+    const float AIM_LINE_THICKNESS = 4.f;
+    const float AIM_TARGET_THICKNESS = 3.f;
+
+    void drawSolidLine(sf::RenderTarget& window, const sf::Vector2f& start,
+                       const sf::Vector2f& end, float thickness, sf::Color color)
+    {
+        const sf::Vector2f delta = end - start;
+        const float length = std::sqrt(delta.x * delta.x + delta.y * delta.y);
+        if (length < 1.f) return;
+
+        sf::RectangleShape line(sf::Vector2f(length, thickness));
+        line.setOrigin(0.f, thickness / 2.f);
+        line.setPosition(start);
+        line.setRotation(std::atan2(delta.y, delta.x) * 180.f / 3.14159265f);
+        line.setFillColor(color);
+        window.draw(line);
+    }
+}
+
 AimGuide::AimGuide() : bounds_(0, 0, 0, 0), radius_(12.f), hasTarget_(false) {}
 AimGuide::AimGuide(const sf::FloatRect& bounds)
     : bounds_(bounds), radius_(12.f), hasTarget_(false) {}
@@ -53,39 +73,29 @@ void AimGuide::calculate(const Ball& cueBall, const std::vector<Ball>& balls, fl
 
 void AimGuide::draw(sf::RenderTarget& window) const
 {
-    // garis putus-putus dari bola putih ke posisi sentuh
     sf::Vector2f v = ghostPosition_ - cuePos_;
     float len = std::sqrt(v.x * v.x + v.y * v.y);
-    if (len < 1.f) return;
-    sf::Vector2f u(v.x / len, v.y / len);
-
-    sf::VertexArray garis(sf::Lines);
-    for (float s = radius_ + 4.f; s < len - radius_; s += 12.f)
+    if (len >= 1.f)
     {
-        float e = std::min(s + 6.f, len - radius_);
-        garis.append(sf::Vertex(cuePos_ + u * s, sf::Color(255, 255, 255, 150)));
-        garis.append(sf::Vertex(cuePos_ + u * e, sf::Color(255, 255, 255, 150)));
+        sf::Vector2f u(v.x / len, v.y / len);
+        drawSolidLine(window, cuePos_ + u * radius_, ghostPosition_ - u * radius_,
+                      AIM_LINE_THICKNESS, sf::Color(255, 255, 255, 150));
     }
-    window.draw(garis);
 
     // ghost ball (lingkaran transparan dengan garis tepi)
     sf::CircleShape ghost(radius_, 40);
     ghost.setOrigin(radius_, radius_);
     ghost.setPosition(ghostPosition_);
     ghost.setFillColor(sf::Color(255, 255, 255, 35));
-    ghost.setOutlineThickness(1.5f);
+    ghost.setOutlineThickness(2.f);
     ghost.setOutlineColor(sf::Color(255, 255, 255, 190));
     window.draw(ghost);
 
     // arah bola target setelah terkena
     if (hasTarget_)
     {
-        sf::VertexArray arah(sf::Lines);
-        for (float s = 0.f; s < 70.f; s += 10.f)
-        {
-            arah.append(sf::Vertex(targetPos_ + targetDirection_ * (radius_ + s),       sf::Color(255, 230, 90, 220)));
-            arah.append(sf::Vertex(targetPos_ + targetDirection_ * (radius_ + s + 5.f), sf::Color(255, 230, 90, 220)));
-        }
-        window.draw(arah);
+        drawSolidLine(window, targetPos_ + targetDirection_ * radius_,
+                      targetPos_ + targetDirection_ * (radius_ + 65.f),
+                      AIM_TARGET_THICKNESS, sf::Color(255, 255, 255, 150));
     }
 }

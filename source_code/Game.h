@@ -9,9 +9,26 @@
 #include "Ball.h"
 #include "Cue.h"
 #include "AimGuide.h"
+#include "PhysicsEngine.h"
+
+struct PocketAnimation {
+    Ball ball;
+    sf::Vector2f startPosition;
+    sf::Vector2f pocketPosition;
+    float elapsed;
+    float duration;
+
+    PocketAnimation(const Ball& capturedBall, const sf::Vector2f& center, float animationDuration)
+        : ball(capturedBall), startPosition(capturedBall.getPosition()),
+          pocketPosition(center), elapsed(0.f), duration(animationDuration)
+    {
+        ball.setPocketed(false);
+        ball.setVelocity(sf::Vector2f(0.f, 0.f));
+    }
+};
 
 // Komponen utama: menjalankan game loop, mengelola jendela dan perpindahan layar,
-// serta menghubungkan komponen lain (komposisi: 1 Table, 16 Ball, 1 Cue, 1 AimGuide).
+// serta menghubungkan komponen lain (komposisi: 1 Table, 16 Ball, 1 Cue, 1 AimGuide, 1 PhysicsEngine).
 class Game {
 public:
     Game();
@@ -24,7 +41,9 @@ private:
 
     void startMatch();                  // susun ulang bola (F-01)
     bool cueBallMoving() const;
-    void updateSementara(float dt);     // SEMENTARA: gerak bola putih saja, nanti diganti PhysicsEngine
+    void startPocketAnimations();
+    void updatePocketAnimations(float dt);
+    bool hasPocketAnimation(int ballNumber) const;
 
     sf::RenderWindow window;
     GameState state;
@@ -33,6 +52,11 @@ private:
     std::vector<Ball> balls;            // balls[0] = putih, balls[n] = bola bernomor n
     Cue cue;
     AimGuide aim;
+    PhysicsEngine physics;
+    bool showPocketDebug;
+    std::vector<bool> pocketAnimationStarted;
+    std::vector<PocketAnimation> pocketAnimations;
+    bool cueBallRespawnPending;
 };
 
 #endif

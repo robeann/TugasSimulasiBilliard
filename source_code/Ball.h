@@ -17,6 +17,8 @@ public:
     void update(float dt);                       // posisi += kecepatan * dt
     void setVelocity(const sf::Vector2f& v);
     void draw(sf::RenderTarget& window) const;
+    void drawAnimated(sf::RenderTarget& window, const sf::Vector2f& position,
+                      float scale, sf::Uint8 alpha) const;
 
     // ---- getter/setter pendukung ----
     int          getNumber() const   { return number_; }

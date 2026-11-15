@@ -1,5 +1,23 @@
 #include "UIManager.h"
+#include "Layout.h"
 #include <iostream>
+
+namespace {
+    sf::Color powerColor(float value)
+    {
+        const sf::Color green(55, 205, 105);
+        const sf::Color yellow(245, 220, 55);
+        const sf::Color red(225, 55, 50);
+        const sf::Color& start = (value < 0.5f) ? green : yellow;
+        const sf::Color& end = (value < 0.5f) ? yellow : red;
+        const float rangeStart = (value < 0.5f) ? 0.f : 0.5f;
+        const float local = (value - rangeStart) * 2.f;
+        return sf::Color(
+            static_cast<sf::Uint8>(start.r + (end.r - start.r) * local),
+            static_cast<sf::Uint8>(start.g + (end.g - start.g) * local),
+            static_cast<sf::Uint8>(start.b + (end.b - start.b) * local));
+    }
+}
 
 bool UIManager::load() {
     if (!font.loadFromFile("C:/Windows/Fonts/arial.ttf")) {
@@ -7,15 +25,16 @@ bool UIManager::load() {
         return false;
     }
 
-    btnVersus.setup(font, "1 VS 1", 400.f, 275.f, 300.f, 64.f);
-    btnPractice.setup(font, "PRACTICE", 400.f, 355.f, 300.f, 64.f);
-    btnExit.setup(font, "EXIT", 400.f, 435.f, 300.f, 64.f);
+    const float uiCenterShift = GameLayout::WINDOW_CENTER_X - 550.f;
+    btnVersus.setup(font, "1 VS 1", 400.f + uiCenterShift, 275.f, 300.f, 64.f);
+    btnPractice.setup(font, "PRACTICE", 400.f + uiCenterShift, 355.f, 300.f, 64.f);
+    btnExit.setup(font, "EXIT", 400.f + uiCenterShift, 435.f, 300.f, 64.f);
 
-    background.setSize(sf::Vector2f(1100.f, 650.f));
+    background.setSize(sf::Vector2f(GameLayout::WINDOW_WIDTH, GameLayout::WINDOW_HEIGHT));
     background.setFillColor(sf::Color(12, 38, 42));
 
     topLine.setSize(sf::Vector2f(920.f, 4.f));
-    topLine.setPosition(90.f, 195.f);
+    topLine.setPosition(GameLayout::WINDOW_CENTER_X - 460.f, 195.f);
     topLine.setFillColor(sf::Color(205, 170, 91));
     return true;
 }
@@ -34,27 +53,138 @@ void UIManager::drawText(sf::RenderWindow& window, const std::string& content,
 void UIManager::drawBackground(sf::RenderWindow& window) {
     window.draw(background);
     window.draw(topLine);
-    drawText(window, "SIMULASI BILLIARD", 54, 550.f, 120.f, sf::Color(235, 205, 122));
-    drawText(window, "GAME BILLIARD 2D", 21, 550.f, 165.f, sf::Color(190, 211, 205));
+    drawText(window, "SIMULASI BILLIARD", 54, GameLayout::WINDOW_CENTER_X, 120.f, sf::Color(235, 205, 122));
+    drawText(window, "GAME BILLIARD 2D", 21, GameLayout::WINDOW_CENTER_X, 165.f, sf::Color(190, 211, 205));
 }
 
 void UIManager::drawMenu(sf::RenderWindow& window, sf::Vector2f mousePos) {
     drawBackground(window);
-    drawText(window, "MENU UTAMA", 28, 550.f, 237.f, sf::Color::White);
+    drawText(window, "MENU UTAMA", 28, GameLayout::WINDOW_CENTER_X, 237.f, sf::Color::White);
     btnVersus.draw(window, mousePos);
     btnPractice.draw(window, mousePos);
     btnExit.draw(window, mousePos);
     drawText(window, "Pilih mode permainan dengan mouse", 18,
-             550.f, 555.f, sf::Color(170, 193, 185));
+             GameLayout::WINDOW_CENTER_X, 555.f, sf::Color(170, 193, 185));
 }
 
 void UIManager::drawPlayBackground(sf::RenderWindow& window, bool versus) {
     window.draw(background);
     drawText(window, versus ? "MODE 1 VS 1" : "MODE PRACTICE", 20,
-             550.f, 22.f, sf::Color(235, 205, 122));
+             GameLayout::WINDOW_CENTER_X, 22.f, sf::Color(235, 205, 122));
     drawText(window,
-             "Mouse: bidik  |  Scroll: kekuatan  |  Klik kiri: pukul  |  R: susun ulang  |  Esc: menu",
-             15, 550.f, 615.f, sf::Color(190, 211, 205));
+             "Mouse: bidik | Tahan+seret: tarik | Lepas: pukul | Klik kanan/Esc: batal | F1: kantong | R: reset",
+             14, GameLayout::WINDOW_CENTER_X, 615.f, sf::Color(190, 211, 205));
+}
+
+sf::FloatRect UIManager::getPowerBarRect(int playerIndex)
+{
+    const float x = playerIndex == 1
+        ? GameLayout::WINDOW_WIDTH - GameLayout::POWER_BAR_SIDE_MARGIN -
+          GameLayout::POWER_BAR_WIDTH
+        : GameLayout::POWER_BAR_SIDE_MARGIN;
+    return sf::FloatRect(x, GameLayout::POWER_BAR_CENTER_Y -
+                         GameLayout::POWER_BAR_HEIGHT / 2.f,
+                         GameLayout::POWER_BAR_WIDTH, GameLayout::POWER_BAR_HEIGHT);
+}
+
+void UIManager::drawPowerBar(sf::RenderTarget& window, float power,
+                             int playerIndex, bool showPercentage) const
+{
+    if (power < 0.f) power = 0.f;
+    if (power > 1.f) power = 1.f;
+
+    const sf::FloatRect bar = getPowerBarRect(playerIndex);
+    const float x = bar.left;
+    const float y = bar.top;
+    const float width = bar.width;
+    const float height = bar.height;
+    const float inset = GameLayout::POWER_BAR_INSET;
+    const float innerHeight = height - inset * 2.f;
+    const float levelLabelX = playerIndex == 1
+        ? x + width + GameLayout::POWER_LEVEL_LABEL_GAP
+        : x - GameLayout::POWER_LEVEL_LABEL_GAP - GameLayout::POWER_LEVEL_LABEL_WIDTH;
+
+    sf::Text label("POWER", font, 16);
+    label.setStyle(sf::Text::Bold);
+    label.setFillColor(sf::Color(235, 205, 122));
+    sf::FloatRect labelBounds = label.getLocalBounds();
+    label.setOrigin(labelBounds.left + labelBounds.width / 2.f,
+                    labelBounds.top + labelBounds.height / 2.f);
+    label.setPosition(x + width / 2.f, y - 22.f);
+    window.draw(label);
+
+    sf::RectangleShape background(sf::Vector2f(width, height));
+    background.setPosition(x, y);
+    background.setFillColor(sf::Color(18, 30, 28));
+    window.draw(background);
+
+    sf::RectangleShape empty(sf::Vector2f(width - inset * 2.f, innerHeight));
+    empty.setPosition(x + inset, y + inset);
+    empty.setFillColor(sf::Color(5, 12, 10));
+    window.draw(empty);
+
+    const float segmentHeight = innerHeight / GameLayout::POWER_BAR_SEGMENTS;
+    for (int i = 0; i < GameLayout::POWER_BAR_SEGMENTS; ++i)
+    {
+        float amount = power * GameLayout::POWER_BAR_SEGMENTS - i;
+        if (amount <= 0.f) break;
+        if (amount > 1.f) amount = 1.f;
+        const float filledHeight = segmentHeight * amount;
+        const float segmentBottom = y + height - inset - i * segmentHeight;
+        sf::RectangleShape segment(
+            sf::Vector2f(width - inset * 2.f, filledHeight));
+        segment.setPosition(x + inset, segmentBottom - filledHeight);
+        segment.setFillColor(powerColor((i + 0.5f) / GameLayout::POWER_BAR_SEGMENTS));
+        window.draw(segment);
+    }
+
+    for (int level = 20; level <= 80; level += 20)
+    {
+        const float lineY = y + height * (1.f - level / 100.f);
+        sf::RectangleShape divider(sf::Vector2f(width + 8.f, 1.5f));
+        divider.setPosition(x - 4.f, lineY - 0.75f);
+        divider.setFillColor(sf::Color(235, 235, 220, 220));
+        window.draw(divider);
+    }
+
+    for (int level = 20; level <= 100; level += 20)
+    {
+        const float textY = y + height * (1.f - level / 100.f)
+                          - GameLayout::POWER_LEVEL_LABEL_HEIGHT / 2.f;
+        sf::Text levelLabel;
+        levelLabel.setFont(font);
+        levelLabel.setString(std::to_string(level));
+        levelLabel.setCharacterSize(12);
+        levelLabel.setFillColor(sf::Color(220, 225, 210));
+        sf::FloatRect bounds = levelLabel.getLocalBounds();
+        if (playerIndex == 1)
+            levelLabel.setPosition(levelLabelX, textY - bounds.top);
+        else
+            levelLabel.setPosition(levelLabelX + GameLayout::POWER_LEVEL_LABEL_WIDTH - bounds.width,
+                                   textY - bounds.top);
+        window.draw(levelLabel);
+    }
+
+    if (showPercentage)
+    {
+        sf::Text percent;
+        percent.setFont(font);
+        percent.setString(std::to_string(static_cast<int>(power * 100.f + 0.5f)) + "%");
+        percent.setCharacterSize(14);
+        percent.setFillColor(sf::Color(235, 205, 122));
+        sf::FloatRect bounds = percent.getLocalBounds();
+        percent.setOrigin(bounds.left + bounds.width / 2.f,
+                          bounds.top + bounds.height / 2.f);
+        percent.setPosition(x + width / 2.f, y + height + 21.f);
+        window.draw(percent);
+    }
+
+    sf::RectangleShape outline(sf::Vector2f(width, height));
+    outline.setPosition(x, y);
+    outline.setFillColor(sf::Color::Transparent);
+    outline.setOutlineThickness(2.f);
+    outline.setOutlineColor(sf::Color(205, 170, 91));
+    window.draw(outline);
 }
 
 MenuAction UIManager::menuClick(sf::Vector2f mousePos) const {

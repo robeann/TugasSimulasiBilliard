@@ -4,6 +4,38 @@
 static const float PI_F = 3.14159265f;
 const sf::Font* Ball::font_ = 0;
 
+namespace {
+    void applyAlpha(sf::CircleShape& shape, sf::Uint8 alpha)
+    {
+        sf::Color fill = shape.getFillColor();
+        sf::Color outline = shape.getOutlineColor();
+        fill.a = static_cast<sf::Uint8>(fill.a * alpha / 255);
+        outline.a = static_cast<sf::Uint8>(outline.a * alpha / 255);
+        shape.setFillColor(fill);
+        shape.setOutlineColor(outline);
+    }
+
+    void applyAlpha(sf::ConvexShape& shape, sf::Uint8 alpha)
+    {
+        sf::Color fill = shape.getFillColor();
+        sf::Color outline = shape.getOutlineColor();
+        fill.a = static_cast<sf::Uint8>(fill.a * alpha / 255);
+        outline.a = static_cast<sf::Uint8>(outline.a * alpha / 255);
+        shape.setFillColor(fill);
+        shape.setOutlineColor(outline);
+    }
+
+    void applyAlpha(sf::Text& text, sf::Uint8 alpha)
+    {
+        sf::Color fill = text.getFillColor();
+        sf::Color outline = text.getOutlineColor();
+        fill.a = static_cast<sf::Uint8>(fill.a * alpha / 255);
+        outline.a = static_cast<sf::Uint8>(outline.a * alpha / 255);
+        text.setFillColor(fill);
+        text.setOutlineColor(outline);
+    }
+}
+
 void Ball::setFont(const sf::Font* f) { font_ = f; }
 
 Ball::Ball(int number, float radius)
@@ -125,4 +157,59 @@ void Ball::draw(sf::RenderTarget& window) const
     shineSmall_.setPosition(position_.x - r * 0.42f, position_.y - r * 0.46f);
     window.draw(shineBig_);
     window.draw(shineSmall_);
+}
+
+void Ball::drawAnimated(sf::RenderTarget& window, const sf::Vector2f& position,
+                        float scale, sf::Uint8 alpha) const
+{
+    if (scale <= 0.f || alpha == 0) return;
+
+    const float r = radius_;
+    sf::Transform transform;
+    transform.translate(position);
+    transform.scale(scale, scale);
+    const sf::RenderStates states(transform);
+
+    sf::CircleShape shadow(shadow_);
+    shadow.setPosition(r * 0.22f, r * 0.30f);
+    applyAlpha(shadow, alpha);
+    window.draw(shadow, states);
+
+    sf::CircleShape body(body_);
+    body.setPosition(0.f, 0.f);
+    applyAlpha(body, alpha);
+    window.draw(body, states);
+
+    if (type_ == STRIPE)
+    {
+        sf::ConvexShape band(band_);
+        band.setPosition(0.f, 0.f);
+        applyAlpha(band, alpha);
+        window.draw(band, states);
+    }
+
+    if (number_ > 0)
+    {
+        sf::CircleShape badge(badge_);
+        badge.setPosition(0.f, 0.f);
+        applyAlpha(badge, alpha);
+        window.draw(badge, states);
+        if (font_)
+        {
+            sf::Text label(label_);
+            label.setPosition(0.f, 0.f);
+            applyAlpha(label, alpha);
+            window.draw(label, states);
+        }
+    }
+
+    sf::CircleShape shineBig(shineBig_);
+    shineBig.setPosition(-r * 0.38f, -r * 0.42f);
+    applyAlpha(shineBig, alpha);
+    window.draw(shineBig, states);
+
+    sf::CircleShape shineSmall(shineSmall_);
+    shineSmall.setPosition(-r * 0.42f, -r * 0.46f);
+    applyAlpha(shineSmall, alpha);
+    window.draw(shineSmall, states);
 }
