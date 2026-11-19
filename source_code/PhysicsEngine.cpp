@@ -6,7 +6,7 @@ PhysicsEngine::PhysicsEngine(float friction,
                              float stopThreshold,
                              int subSteps)
     : friction_(friction), restitution_(restitution), stopThreshold_(stopThreshold),
-      subSteps_(subSteps > 0 ? subSteps : 1)
+      subSteps_(subSteps > 0 ? subSteps : 1), firstCueBallCollisionNumber_(-1)
 {
 }
 
@@ -163,7 +163,7 @@ void PhysicsEngine::resolveWallCollisions(Ball& ball, const Table& table) const
     ball.setVelocity(velocity);
 }
 
-void PhysicsEngine::resolveBallCollisions(std::vector<Ball>& balls) const
+void PhysicsEngine::resolveBallCollisions(std::vector<Ball>& balls)
 {
     for (size_t i = 0; i < balls.size(); ++i)
     {
@@ -179,6 +179,14 @@ void PhysicsEngine::resolveBallCollisions(std::vector<Ball>& balls) const
             const float totalRadius = a.getRadius() + b.getRadius();
             const float distanceSq = delta.x * delta.x + delta.y * delta.y;
             if (distanceSq >= totalRadius * totalRadius) continue;
+
+            if (firstCueBallCollisionNumber_ < 0)
+            {
+                if (a.getNumber() == 0 && b.getNumber() != 0)
+                    firstCueBallCollisionNumber_ = b.getNumber();
+                else if (b.getNumber() == 0 && a.getNumber() != 0)
+                    firstCueBallCollisionNumber_ = a.getNumber();
+            }
 
             float distance = std::sqrt(distanceSq);
             sf::Vector2f normal(0.f, 0.f);

@@ -25,12 +25,14 @@ public:
     bool allBallsStopped(const std::vector<Ball>& balls) const;
     const std::vector<int>& getPocketedBalls() const { return pocketedBallNumbers_; }
     void resetPocketedBalls() { pocketedBallNumbers_.clear(); }
+    int getFirstCueBallCollisionNumber() const { return firstCueBallCollisionNumber_; }
+    void resetShotEvents() { firstCueBallCollisionNumber_ = -1; }
 
 private:
     void updateSingleBall(Ball& ball, float dt) const;
     void capturePocketedBalls(std::vector<Ball>& balls, const Table& table);
     void resolveWallCollisions(Ball& ball, const Table& table) const;
-    void resolveBallCollisions(std::vector<Ball>& balls) const;
+    void resolveBallCollisions(std::vector<Ball>& balls);
     bool isPocketMouth(const Ball& ball, const Table& table, int side) const;
 
     float friction_;
@@ -38,6 +40,7 @@ private:
     float stopThreshold_;
     int   subSteps_;
     std::vector<int> pocketedBallNumbers_;
+    int firstCueBallCollisionNumber_;
 };
 
 #endif

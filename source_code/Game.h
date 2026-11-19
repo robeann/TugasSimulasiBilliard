@@ -44,6 +44,7 @@ private:
     void startMatch();                  // susun ulang bola (F-01)
     bool cueBallMoving() const;
     sf::Vector2f findOpenCueBallPosition() const;
+    bool isValidCuePosition(const sf::Vector2f& position) const;
     void startPocketAnimations();
     void updatePocketAnimations(float dt);
     bool hasPocketAnimation(int ballNumber) const;
