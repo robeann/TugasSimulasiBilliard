@@ -95,6 +95,36 @@ void UIManager::drawPracticeStats(sf::RenderTarget& window, int pocketedCount,
     window.draw(shotText);
 }
 
+void UIManager::drawBallInHandHint(sf::RenderTarget& window) const {
+    sf::Text text("BALL IN HAND: klik posisi valid", font, 14);
+    text.setFillColor(sf::Color(235, 205, 122));
+    sf::FloatRect bounds = text.getLocalBounds();
+    text.setOrigin(bounds.left + bounds.width / 2.f,
+                   bounds.top + bounds.height / 2.f);
+    text.setPosition(GameLayout::WINDOW_CENTER_X, 570.f);
+    window.draw(text);
+}
+
+void UIManager::drawVersusStatus(sf::RenderTarget& window, const std::string& playerName,
+                                 float timeLeft) const {
+    const int secondsLeft = static_cast<int>(timeLeft + 0.999f);
+    sf::Text turnText("GILIRAN: " + playerName, font, 14);
+    turnText.setFillColor(sf::Color(235, 205, 122));
+    sf::FloatRect turnBounds = turnText.getLocalBounds();
+    turnText.setOrigin(turnBounds.left + turnBounds.width,
+                       turnBounds.top + turnBounds.height / 2.f);
+    turnText.setPosition(GameLayout::WINDOW_WIDTH - 22.f, 20.f);
+    window.draw(turnText);
+
+    sf::Text timeText("WAKTU: " + std::to_string(secondsLeft), font, 14);
+    timeText.setFillColor(sf::Color(235, 205, 122));
+    sf::FloatRect timeBounds = timeText.getLocalBounds();
+    timeText.setOrigin(timeBounds.left + timeBounds.width,
+                       timeBounds.top + timeBounds.height / 2.f);
+    timeText.setPosition(GameLayout::WINDOW_WIDTH - 22.f, 40.f);
+    window.draw(timeText);
+}
+
 sf::FloatRect UIManager::getPowerBarRect(int playerIndex)
 {
     const float x = playerIndex == 1

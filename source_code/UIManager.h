@@ -17,6 +17,9 @@ public:
     void drawPlayBackground(sf::RenderWindow& window, bool versus);
     void drawPracticeStats(sf::RenderTarget& window, int pocketedCount,
                            int shotCount) const;
+    void drawVersusStatus(sf::RenderTarget& window, const std::string& playerName,
+                          float timeLeft) const;
+    void drawBallInHandHint(sf::RenderTarget& window) const;
     static sf::FloatRect getPowerBarRect(int playerIndex);
     void drawPowerBar(sf::RenderTarget& window, float power,
                       int playerIndex = 0, bool showPercentage = false) const;
