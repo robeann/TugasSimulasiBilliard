@@ -180,6 +180,7 @@ void PhysicsEngine::resolveBallCollisions(std::vector<Ball>& balls)
             const float distanceSq = delta.x * delta.x + delta.y * delta.y;
             if (distanceSq >= totalRadius * totalRadius) continue;
 
+            // Simpan hanya tumbukan pertama yang melibatkan cue agar foul dinilai dari kontak awal.
             if (firstCueBallCollisionNumber_ < 0)
             {
                 if (a.getNumber() == 0 && b.getNumber() != 0)

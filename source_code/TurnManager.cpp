@@ -1,5 +1,6 @@
 #include "TurnManager.h"
 
+// Batas waktu yang diberikan kepada setiap pemain untuk satu giliran.
 const float TurnManager::TURN_DURATION_SECONDS = 60.f;
 
 TurnManager::TurnManager() : currentPlayer_(0), timeLeft_(TURN_DURATION_SECONDS)
@@ -14,6 +15,7 @@ void TurnManager::reset()
 
 void TurnManager::switchTurn()
 {
+    // Pergantian pemain juga memulai ulang hitung mundur.
     currentPlayer_ = (currentPlayer_ + 1) % 2;
     resetTimer();
 }

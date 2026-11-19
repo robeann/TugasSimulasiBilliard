@@ -6,6 +6,14 @@
 #include "Player.h"
 #include "TurnManager.h"
 
+enum class WinReason {
+    None,
+    EightBallLegal,
+    EightBallTooEarly,
+    EightBallWithFoul
+};
+
+// Aturan khusus pertandingan dua pemain; Game memanggilnya lewat antarmuka GameMode.
 class TwoPlayerMode : public GameMode {
 public:
     TwoPlayerMode();
@@ -28,8 +36,11 @@ public:
     const Player& getPlayer(int index) const { return players_[index]; }
     const Player* getWinner() const;
     int getWinnerIndex() const { return winnerIndex_; }
+    WinReason getWinReason() const { return winReason_; }
     bool wasLastShotFoul() const { return lastShotWasFoul_; }
     float getTimeLeft() const { return turnManager_.getTimeLeft(); }
+    const std::vector<int>& getPocketedTargetNumbers() const { return pocketedTargets_; }
+    size_t getBreakPocketedCount() const { return breakPocketedCount_; }
 
 private:
     bool isGroupBall(int ballNumber) const;
@@ -50,8 +61,10 @@ private:
     bool lastShotWasFoul_;
     int firstContactBallNumber_;
     int winnerIndex_;
+    WinReason winReason_;
     std::vector<int> pocketedThisShot_;
     std::vector<int> pocketedTargets_;
+    size_t breakPocketedCount_;
 };
 
 #endif

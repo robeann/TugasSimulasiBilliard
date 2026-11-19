@@ -25,6 +25,7 @@ public:
     bool allBallsStopped(const std::vector<Ball>& balls) const;
     const std::vector<int>& getPocketedBalls() const { return pocketedBallNumbers_; }
     void resetPocketedBalls() { pocketedBallNumbers_.clear(); }
+    // Kontak pertama cue disimpan per pukulan sebagai masukan pemeriksaan foul 1v1.
     int getFirstCueBallCollisionNumber() const { return firstCueBallCollisionNumber_; }
     void resetShotEvents() { firstCueBallCollisionNumber_ = -1; }
 
