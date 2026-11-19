@@ -31,9 +31,9 @@ void Table::build()
     // 2) kain (felt)
     sf::RectangleShape felt(sf::Vector2f(w + 2 * c, h + 2 * c));
     felt.setPosition(x - c, y - c);
-    felt.setFillColor(sf::Color(24, 122, 72));
+    felt.setFillColor(sf::Color(24, 61, 116));
     felt.setOutlineThickness(2.f);
-    felt.setOutlineColor(sf::Color(12, 60, 36));
+    felt.setOutlineColor(sf::Color(12, 43, 86));
     rects_.push_back(felt);
 
     // 3) enam kantong: 4 sudut + 2 tengah sisi panjang
@@ -86,9 +86,9 @@ void Table::addCushion(sf::Vector2f a, sf::Vector2f b, sf::Vector2f n)
     s.setPoint(1, b);
     s.setPoint(2, b + n * c + d * c);
     s.setPoint(3, a + n * c - d * c);
-    s.setFillColor(sf::Color(16, 98, 58));
+    s.setFillColor(sf::Color(18, 68, 130));
     s.setOutlineThickness(1.f);
-    s.setOutlineColor(sf::Color(8, 56, 33));
+    s.setOutlineColor(sf::Color(9, 43, 88));
     cushions_.push_back(s);
 }
 

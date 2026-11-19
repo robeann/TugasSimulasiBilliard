@@ -76,6 +76,25 @@ void UIManager::drawPlayBackground(sf::RenderWindow& window, bool versus) {
              14, GameLayout::WINDOW_CENTER_X, 615.f, sf::Color(190, 211, 205));
 }
 
+void UIManager::drawPracticeStats(sf::RenderTarget& window, int pocketedCount,
+                                  int shotCount) const {
+    sf::Text pocketedText("BOLA MASUK: " + std::to_string(pocketedCount) + "/15", font, 14);
+    pocketedText.setFillColor(sf::Color(235, 205, 122));
+    sf::FloatRect pocketedBounds = pocketedText.getLocalBounds();
+    pocketedText.setOrigin(pocketedBounds.left + pocketedBounds.width,
+                           pocketedBounds.top + pocketedBounds.height / 2.f);
+    pocketedText.setPosition(GameLayout::WINDOW_WIDTH - 22.f, 20.f);
+    window.draw(pocketedText);
+
+    sf::Text shotText("PUKULAN: " + std::to_string(shotCount), font, 14);
+    shotText.setFillColor(sf::Color(235, 205, 122));
+    sf::FloatRect shotBounds = shotText.getLocalBounds();
+    shotText.setOrigin(shotBounds.left + shotBounds.width,
+                       shotBounds.top + shotBounds.height / 2.f);
+    shotText.setPosition(GameLayout::WINDOW_WIDTH - 22.f, 40.f);
+    window.draw(shotText);
+}
+
 sf::FloatRect UIManager::getPowerBarRect(int playerIndex)
 {
     const float x = playerIndex == 1
