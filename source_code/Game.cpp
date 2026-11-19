@@ -35,6 +35,7 @@ Game::Game()
 
 void Game::startMatch() {
     table.rackBalls(balls, BALL_RADIUS);
+    // Simpan posisi putih dari rack baru sebagai acuan respawn Practice.
     practiceCueStartPosition = balls[0].getPosition();
     cue.cancelPull();
     physics.resetPocketedBalls();
@@ -42,6 +43,7 @@ void Game::startMatch() {
     pocketAnimations.clear();
     cueBallRespawnPending = false;
     notifiedPocketedCount = 0;
+    // Reset statistik hanya jika mode aktif memang PracticeMode.
     PracticeMode* practice = dynamic_cast<PracticeMode*>(mode.get());
     if (practice) practice->resetRack();
     TwoPlayerMode* versus = dynamic_cast<TwoPlayerMode*>(mode.get());
@@ -60,6 +62,7 @@ sf::Vector2f Game::findOpenCueBallPosition() const
     sf::Vector2f bestPosition = practiceCueStartPosition;
     float bestDistanceSquared = std::numeric_limits<float>::max();
 
+    // Kandidat harus berada di kain meja, jauh dari kantong dan bola lain.
     const auto isPositionAvailable = [this, &bounds, radius](const sf::Vector2f& candidate) {
         if (candidate.x < bounds.left + radius ||
             candidate.x > bounds.left + bounds.width - radius ||
@@ -98,6 +101,7 @@ sf::Vector2f Game::findOpenCueBallPosition() const
         }
     };
 
+    // Periksa seluruh area lalu pilih titik valid dengan jarak terkecil dari titik awal.
     considerPosition(practiceCueStartPosition);
     for (float y = bounds.top + radius; y <= bounds.top + bounds.height - radius; y += spacing)
         for (float x = bounds.left + radius; x <= bounds.left + bounds.width - radius; x += spacing)
@@ -108,6 +112,7 @@ sf::Vector2f Game::findOpenCueBallPosition() const
 
 bool Game::isValidCuePosition(const sf::Vector2f& position) const
 {
+    // Dipakai saat menaruh cue ball dengan ball in hand agar tidak keluar meja atau menimpa bola/kantong.
     if (balls.empty()) return false;
     const sf::FloatRect bounds = table.getBounds();
     const float radius = balls[0].getRadius();
@@ -214,10 +219,13 @@ void Game::handleEvents() {
                 } else if (cue.isPulling()) cue.cancelPull();
                 else { state = GameState::Menu; mode.reset(); }
             }
-            if (event.key.code == sf::Keyboard::R && state != GameState::Menu) {
+            if (event.key.code == sf::Keyboard::R &&
+                (state == GameState::Versus || state == GameState::Practice)) {
+                // Rack dan statistik mode direset melalui jalur awal pertandingan yang sama.
                 startMatch();
             }
-            if (event.key.code == sf::Keyboard::F1 && state != GameState::Menu) {
+            if (event.key.code == sf::Keyboard::F1 &&
+                (state == GameState::Versus || state == GameState::Practice)) {
                 showPocketDebug = !showPocketDebug;
             }
         }
@@ -227,7 +235,17 @@ void Game::handleEvents() {
             sf::Vector2f mouse = window.mapPixelToCoords(
                 sf::Vector2i(event.mouseButton.x, event.mouseButton.y));
 
-            if (state == GameState::Menu) {
+            if (state == GameState::Result) {
+                const ResultAction action = ui.resultClick(mouse);
+                if (action == ResultAction::PlayAgain) {
+                    // startMatch menyusun rack baru sekaligus mereset data TwoPlayerMode.
+                    startMatch();
+                    state = GameState::Versus;
+                } else if (action == ResultAction::MainMenu) {
+                    mode.reset();
+                    state = GameState::Menu;
+                }
+            } else if (state == GameState::Menu) {
                 MenuAction action = ui.menuClick(mouse);
                 if (action == MenuAction::StartVersus) {
                     mode.reset(new TwoPlayerMode());
@@ -235,6 +253,7 @@ void Game::handleEvents() {
                     state = GameState::Versus;
                 }
                 else if (action == MenuAction::StartPractice) {
+                    // GameMode menyimpan mode yang dipilih; alur input dan render tetap dipakai bersama.
                     mode.reset(new PracticeMode());
                     startMatch();
                     state = GameState::Practice;
@@ -277,6 +296,7 @@ void Game::handleEvents() {
                         versus->beginShot();
                     }
                     cue.shoot(balls[0]);
+                    // Hitung hanya setelah validasi daya dan eksekusi pukulan berhasil.
                     PracticeMode* practice = dynamic_cast<PracticeMode*>(mode.get());
                     if (practice) practice->recordShot();
                 }
@@ -289,16 +309,18 @@ void Game::handleEvents() {
 }
 
 void Game::update(float dt) {
-    if (state == GameState::Menu) return;
+    if (state == GameState::Menu || state == GameState::Result) return;
 
     TwoPlayerMode* versus = dynamic_cast<TwoPlayerMode*>(mode.get());
     const bool placingBallInHand = versus && versus->hasBallInHand();
     if (!placingBallInHand) physics.update(balls, table, dt);
 
+    // PhysicsEngine menyediakan kontak cue pertama untuk pemeriksaan foul 1v1.
     if (versus)
         versus->recordFirstCueBallContact(physics.getFirstCueBallCollisionNumber());
 
     const std::vector<int>& pocketedBalls = physics.getPocketedBalls();
+    // Teruskan setiap event kantong satu kali ke aturan mode yang sedang aktif.
     while (mode && notifiedPocketedCount < pocketedBalls.size()) {
         const int number = pocketedBalls[notifiedPocketedCount++];
         if (number >= 0 && static_cast<size_t>(number) < balls.size())
@@ -309,6 +331,7 @@ void Game::update(float dt) {
 
     if (cueBallRespawnPending && !hasPocketAnimation(0) &&
         physics.allBallsStopped(balls)) {
+        // Practice kembali ke titik awal (atau ruang terdekat); 1v1 memakai titik ball-in-hand.
         const sf::Vector2f cuePosition = state == GameState::Practice
             ? findOpenCueBallPosition() : table.getHeadSpot();
         balls[0].setPosition(cuePosition);
@@ -330,6 +353,11 @@ void Game::update(float dt) {
         pocketAnimations.empty()) {
         versus->recordFirstCueBallContact(physics.getFirstCueBallCollisionNumber());
         versus->onTurnEnd(balls);
+        if (versus->isGameOver()) {
+            cue.cancelPull();
+            state = GameState::Result;
+            return;
+        }
     }
 
     if (versus && !versus->isGameOver() && !versus->hasShotInProgress() &&
@@ -359,13 +387,19 @@ void Game::render() {
     if (state == GameState::Menu) {
         sf::Vector2f mouse = window.mapPixelToCoords(sf::Mouse::getPosition(window));
         ui.drawMenu(window, mouse);
+    } else if (state == GameState::Result) {
+        const TwoPlayerMode* versus = dynamic_cast<const TwoPlayerMode*>(mode.get());
+        if (versus) {
+            sf::Vector2f mouse = window.mapPixelToCoords(sf::Mouse::getPosition(window));
+            ui.drawResult(window, *versus, mouse);
+        } else {
+            ui.drawMenu(window, window.mapPixelToCoords(sf::Mouse::getPosition(window)));
+        }
     } else {
         ui.drawPlayBackground(window, state == GameState::Versus);
         const TwoPlayerMode* versus = dynamic_cast<const TwoPlayerMode*>(mode.get());
-        if (versus && versus->hasBallInHand()) ui.drawBallInHandHint(window);
-        if (versus) ui.drawVersusStatus(window,
-            versus->getPlayer(versus->getCurrentPlayerIndex()).getName(),
-            versus->getTimeLeft());
+        if (versus) ui.drawVersusHud(window, *versus);
+        // UI hanya menerima statistik dari PracticeMode; perhitungan tetap di kelas mode.
         const PracticeMode* practice = dynamic_cast<const PracticeMode*>(mode.get());
         if (practice) ui.drawPracticeStats(window, practice->getPocketedCount(),
                                            practice->getShotCount());

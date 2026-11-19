@@ -52,6 +52,7 @@ private:
     sf::RenderWindow window;
     GameState state;
     UIManager ui;
+    // Polimorfisme: Game dapat menjalankan aturan PracticeMode atau TwoPlayerMode.
     std::unique_ptr<GameMode> mode;
     Table table;
     std::vector<Ball> balls;            // balls[0] = putih, balls[n] = bola bernomor n
@@ -63,6 +64,7 @@ private:
     std::vector<PocketAnimation> pocketAnimations;
     bool cueBallRespawnPending;
     size_t notifiedPocketedCount;
+    // Titik awal putih disimpan agar Practice dapat mengembalikannya setelah scratch.
     sf::Vector2f practiceCueStartPosition;
 };
 

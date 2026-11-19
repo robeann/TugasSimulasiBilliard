@@ -1,6 +1,7 @@
 #ifndef TURN_MANAGER_H
 #define TURN_MANAGER_H
 
+// Mengelola pemain aktif dan sisa waktu gilirannya pada mode 1v1.
 class TurnManager {
 public:
     static const float TURN_DURATION_SECONDS;
