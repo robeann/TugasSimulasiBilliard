@@ -9,7 +9,8 @@ namespace GameLayout {
     static const float TABLE_WIDTH = 760.f;
     static const float TABLE_HEIGHT = 380.f;
     static const float TABLE_BOUNDS_LEFT = (WINDOW_WIDTH - TABLE_WIDTH) / 2.f;
-    static const float TABLE_BOUNDS_TOP = 110.f;
+    // Bingkai meja memanjang 57 px di atas bounds kain; sisakan ruang untuk HUD di atasnya.
+    static const float TABLE_BOUNDS_TOP = 167.f;
 
     static const float POWER_BAR_WIDTH = 46.f;
     static const float POWER_BAR_HEIGHT = 230.f;

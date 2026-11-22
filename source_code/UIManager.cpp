@@ -73,119 +73,139 @@ void UIManager::drawMenu(sf::RenderWindow& window, sf::Vector2f mousePos) {
 void UIManager::drawPlayBackground(sf::RenderWindow& window, bool versus) {
     window.draw(background);
     drawText(window, versus ? "MODE 1 VS 1" : "MODE PRACTICE", 20,
-             GameLayout::WINDOW_CENTER_X, 22.f, sf::Color(235, 205, 122));
+             GameLayout::WINDOW_CENTER_X, versus ? 22.f : 56.5f,
+             sf::Color(235, 205, 122));
     drawText(window,
              "Mouse: bidik | Tahan+seret: tarik | Lepas: pukul | Klik kanan/Esc: batal | F1: kantong | R: reset",
-             14, GameLayout::WINDOW_CENTER_X, 615.f, sf::Color(190, 211, 205));
+             14, GameLayout::WINDOW_CENTER_X, versus ? 615.f : 632.f,
+             sf::Color(190, 211, 205));
 }
 
 void UIManager::drawPracticeStats(sf::RenderTarget& window, int pocketedCount,
                                   int shotCount) const {
     // Statistik datang dari PracticeMode; UIManager hanya menyusunnya untuk ditampilkan.
-    sf::Text pocketedText("BOLA MASUK: " + std::to_string(pocketedCount) + "/15", font, 14);
-    pocketedText.setFillColor(sf::Color(235, 205, 122));
-    sf::FloatRect pocketedBounds = pocketedText.getLocalBounds();
-    pocketedText.setOrigin(pocketedBounds.left + pocketedBounds.width,
-                           pocketedBounds.top + pocketedBounds.height / 2.f);
-    pocketedText.setPosition(GameLayout::WINDOW_WIDTH - 22.f, 20.f);
-    window.draw(pocketedText);
-
-    sf::Text shotText("PUKULAN: " + std::to_string(shotCount), font, 14);
-    shotText.setFillColor(sf::Color(235, 205, 122));
-    sf::FloatRect shotBounds = shotText.getLocalBounds();
-    shotText.setOrigin(shotBounds.left + shotBounds.width,
-                       shotBounds.top + shotBounds.height / 2.f);
-    shotText.setPosition(GameLayout::WINDOW_WIDTH - 22.f, 40.f);
-    window.draw(shotText);
+    sf::Text statsText("BOLA MASUK: " + std::to_string(pocketedCount) + "/15  |  PUKULAN: " +
+                       std::to_string(shotCount), font, 13);
+    statsText.setFillColor(sf::Color(235, 205, 122));
+    const sf::FloatRect statsBounds = statsText.getLocalBounds();
+    statsText.setOrigin(statsBounds.left + statsBounds.width / 2.f,
+                        statsBounds.top + statsBounds.height / 2.f);
+    statsText.setPosition(GameLayout::WINDOW_CENTER_X, 83.5f);
+    window.draw(statsText);
 }
 
 void UIManager::drawBallInHandHint(sf::RenderTarget& window) const {
-    sf::Text text("BALL IN HAND: klik posisi valid", font, 14);
+    sf::Text text("BALL IN HAND: klik posisi valid", font, 9);
     text.setFillColor(sf::Color(235, 205, 122));
     sf::FloatRect bounds = text.getLocalBounds();
     text.setOrigin(bounds.left + bounds.width / 2.f,
                    bounds.top + bounds.height / 2.f);
-    text.setPosition(GameLayout::WINDOW_CENTER_X, 570.f);
+    text.setPosition(GameLayout::WINDOW_CENTER_X, 83.f);
     window.draw(text);
 }
 
 void UIManager::drawVersusHud(sf::RenderWindow& window, const TwoPlayerMode& mode) {
     // Data giliran, kelompok, bola masuk, foul, dan ball in hand dibaca dari mode dan Player.
-    const Player& activePlayer = mode.getPlayer(mode.getCurrentPlayerIndex());
     const int secondsLeft = static_cast<int>(mode.getTimeLeft() + 0.999f);
-    sf::Text turnText("GILIRAN: " + activePlayer.getName(), font, 14);
-    sf::FloatRect turnBounds = turnText.getLocalBounds();
-    turnText.setOrigin(turnBounds.left + turnBounds.width,
-                       turnBounds.top + turnBounds.height / 2.f);
-    turnText.setPosition(GameLayout::WINDOW_WIDTH - 22.f, 20.f);
-    window.draw(turnText);
 
-    sf::Text timeText("WAKTU: " + std::to_string(secondsLeft), font, 14);
-    timeText.setFillColor(sf::Color(235, 205, 122));
-    sf::FloatRect timeBounds = timeText.getLocalBounds();
-    timeText.setOrigin(timeBounds.left + timeBounds.width,
-                       timeBounds.top + timeBounds.height / 2.f);
-    timeText.setPosition(GameLayout::WINDOW_WIDTH - 22.f, 40.f);
-    window.draw(timeText);
-
-    if (mode.wasLastShotFoul() || mode.hasBallInHand()) {
-        const std::string status = mode.hasBallInHand()
-            ? "STATUS: FOUL - BALL IN HAND" : "STATUS: FOUL";
-        sf::Text statusText(status, font, 13);
-        statusText.setFillColor(sf::Color(235, 205, 122));
-        sf::FloatRect statusBounds = statusText.getLocalBounds();
-        statusText.setOrigin(statusBounds.left + statusBounds.width,
-                             statusBounds.top + statusBounds.height / 2.f);
-        statusText.setPosition(GameLayout::WINDOW_WIDTH - 22.f, 60.f);
-        window.draw(statusText);
+    // Kartu tengah menjaga VS, timer, dan status foul pisah dari panel pemain.
+    const float centerPanelWidth = 160.f;
+    const float panelY = 42.f;
+    const float panelHeight = 48.f;
+    sf::RectangleShape centerPanel(sf::Vector2f(centerPanelWidth, panelHeight));
+    centerPanel.setOrigin(centerPanelWidth / 2.f, 0.f);
+    centerPanel.setPosition(GameLayout::WINDOW_CENTER_X, panelY);
+    centerPanel.setFillColor(sf::Color(8, 30, 29, 230));
+    centerPanel.setOutlineThickness(1.f);
+    centerPanel.setOutlineColor(sf::Color(87, 111, 101));
+    window.draw(centerPanel);
+    drawText(window, "VS", 12, GameLayout::WINDOW_CENTER_X, panelY + 9.f,
+             sf::Color(190, 211, 205));
+    drawText(window, "WAKTU: " + std::to_string(secondsLeft), 14,
+             GameLayout::WINDOW_CENTER_X, panelY + 24.f, sf::Color(235, 205, 122));
+    if (mode.hasBallInHand()) {
+        drawBallInHandHint(window);
+    } else if (mode.wasLastShotFoul()) {
+        drawText(window, "FOUL", 9, GameLayout::WINDOW_CENTER_X, panelY + 41.f,
+                 sf::Color(235, 178, 115));
     }
 
     drawPlayerPanel(window, mode.getPlayer(0), 0, mode.getCurrentPlayerIndex() == 0);
     drawPlayerPanel(window, mode.getPlayer(1), 1, mode.getCurrentPlayerIndex() == 1);
     drawBreakPocketedBalls(window, mode.getPocketedTargetNumbers(),
                            mode.getBreakPocketedCount());
-    if (mode.hasBallInHand()) drawBallInHandHint(window);
 }
 
 void UIManager::drawPlayerPanel(sf::RenderWindow& window, const Player& player,
                                 int playerIndex, bool active) {
     // Pemain aktif diberi penanda visual; informasi waktunya ditampilkan di HUD bagian atas.
-    const float panelX = playerIndex == 0 ? 8.f : GameLayout::WINDOW_WIDTH - 198.f;
-    const float panelY = 455.f;
-    const float panelWidth = 190.f;
-    const float panelHeight = 85.f;
+    const float panelWidth = 400.f;
+    const float panelX = playerIndex == 0 ? 140.f : GameLayout::WINDOW_WIDTH - 140.f - panelWidth;
+    const float panelY = 42.f;
+    const float panelHeight = 48.f;
+    const bool alignRight = playerIndex == 1;
     sf::RectangleShape panel(sf::Vector2f(panelWidth, panelHeight));
     panel.setPosition(panelX, panelY);
-    panel.setFillColor(active ? sf::Color(19, 54, 45, 238) : sf::Color(8, 30, 29, 238));
-    panel.setOutlineThickness(active ? 2.f : 1.f);
+    panel.setFillColor(active ? sf::Color(21, 53, 45, 245) : sf::Color(8, 30, 29, 230));
+    panel.setOutlineThickness(active ? 1.5f : 1.f);
     panel.setOutlineColor(active ? sf::Color(205, 170, 91) : sf::Color(87, 111, 101));
     window.draw(panel);
 
-    const float centerX = panelX + panelWidth / 2.f;
     const std::string playerLabel = "PEMAIN " + std::to_string(playerIndex + 1) +
                                     ": " + player.getName();
-    drawText(window, playerLabel, 12, centerX, panelY + 12.f,
-             active ? sf::Color(235, 205, 122) : sf::Color(205, 218, 210));
+    sf::Text nameText(playerLabel, font, 13);
+    nameText.setFillColor(active ? sf::Color(235, 205, 122) : sf::Color(205, 218, 210));
+    const sf::FloatRect nameBounds = nameText.getLocalBounds();
+    nameText.setOrigin(alignRight ? nameBounds.left + nameBounds.width : nameBounds.left,
+                       nameBounds.top + nameBounds.height / 2.f);
+    nameText.setPosition(alignRight ? panelX + panelWidth - 14.f : panelX + 14.f,
+                         panelY + 12.f);
+    window.draw(nameText);
 
-    std::string groupLabel = "BELUM DITENTUKAN";
+    if (active) {
+        const float badgeWidth = 76.f;
+        sf::RectangleShape badge(sf::Vector2f(badgeWidth, 17.f));
+        badge.setPosition(alignRight ? panelX + 14.f : panelX + panelWidth - badgeWidth - 14.f,
+                          panelY + 4.f);
+        badge.setFillColor(sf::Color(205, 170, 91, 55));
+        badge.setOutlineThickness(1.f);
+        badge.setOutlineColor(sf::Color(205, 170, 91, 180));
+        window.draw(badge);
+        drawText(window, "GILIRAN", 9, badge.getPosition().x + badgeWidth / 2.f,
+                 panelY + 12.f, sf::Color(235, 205, 122));
+    }
+
+    std::string groupLabel = " OPEN ";
     if (player.getGroup() == BallGroup::Solid) groupLabel = "SOLID";
     else if (player.getGroup() == BallGroup::Stripe) groupLabel = "STRIPE";
-    drawText(window, "KELOMPOK: " + groupLabel, 12, centerX, panelY + 31.f,
-             sf::Color(190, 211, 205));
+    sf::Text groupText(groupLabel, font, 11);
+    groupText.setFillColor(sf::Color(190, 211, 205));
+    const sf::FloatRect groupBounds = groupText.getLocalBounds();
+    groupText.setOrigin(alignRight ? groupBounds.left + groupBounds.width : groupBounds.left,
+                        groupBounds.top + groupBounds.height / 2.f);
+    groupText.setPosition(alignRight ? panelX + panelWidth - 14.f : panelX + 14.f,
+                          panelY + 32.f);
+    window.draw(groupText);
 
     // Panel menampilkan daftar milik Player, tanpa menentukan kepemilikan atau aturan foul.
     const std::vector<int>& pocketedBalls = player.getPocketedBalls();
-    drawText(window, "BOLA MASUK: " + std::to_string(pocketedBalls.size()) + "/7",
-             12, centerX, panelY + 49.f, sf::Color(235, 205, 122));
+    sf::Text scoreText("BOLA MASUK: " + std::to_string(pocketedBalls.size()) + "/7", font, 11);
+    scoreText.setFillColor(sf::Color(235, 205, 122));
+    const sf::FloatRect scoreBounds = scoreText.getLocalBounds();
+    scoreText.setOrigin(alignRight ? scoreBounds.left + scoreBounds.width : scoreBounds.left,
+                        scoreBounds.top + scoreBounds.height / 2.f);
+    scoreText.setPosition(alignRight ? panelX + panelWidth - 120.f : panelX + 120.f,
+                          panelY + 32.f);
+    window.draw(scoreText);
 
     const float iconRadius = 8.f;
-    const float iconSpacing = 22.f;
-    const float iconWidth = pocketedBalls.empty() ? 0.f
-        : (pocketedBalls.size() - 1) * iconSpacing + iconRadius * 2.f;
-    const float firstIconCenterX = centerX - iconWidth / 2.f + iconRadius;
+    const float iconSpacing = 14.f;
+    const float firstIconCenterX = alignRight ? panelX + panelWidth - 255.f
+                                               : panelX + 255.f;
     for (size_t i = 0; i < pocketedBalls.size(); ++i) {
         Ball icon(pocketedBalls[i], iconRadius);
-        icon.setPosition(firstIconCenterX + i * iconSpacing, panelY + 76.f);
+        const float direction = alignRight ? -1.f : 1.f;
+        icon.setPosition(firstIconCenterX + direction * i * iconSpacing, panelY + 32.f);
         icon.draw(window);
     }
 }
@@ -207,13 +227,13 @@ void UIManager::drawBreakPocketedBalls(sf::RenderWindow& window,
     const float totalWidth = labelBounds.width + 10.f + iconsWidth;
     const float left = GameLayout::WINDOW_CENTER_X - totalWidth / 2.f;
     label.setOrigin(labelBounds.left, labelBounds.top + labelBounds.height / 2.f);
-    label.setPosition(left, 594.f);
+    label.setPosition(left, 635.f);
     window.draw(label);
 
     const float firstCenterX = left + labelBounds.width + 10.f + iconRadius;
     for (size_t i = 0; i < breakPocketedCount; ++i) {
         Ball icon(ballNumbers[i], iconRadius);
-        icon.setPosition(firstCenterX + i * iconSpacing, 594.f);
+        icon.setPosition(firstCenterX + i * iconSpacing, 635.f);
         icon.draw(window);
     }
 }
