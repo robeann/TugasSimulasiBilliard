@@ -6,7 +6,8 @@
 enum class GameState {
     Menu,
     Versus,
-    Practice
+    Practice,
+    Result
 };
 
 // Aksi yang dihasilkan saat pemain mengklik tombol di menu utama.
@@ -15,6 +16,13 @@ enum class MenuAction {
     StartVersus,
     StartPractice,
     Exit
+};
+
+// Aksi tombol pada layar hasil yang diproses oleh Game.
+enum class ResultAction {
+    None,
+    PlayAgain,
+    MainMenu
 };
 
 #endif

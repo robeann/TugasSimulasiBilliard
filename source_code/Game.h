@@ -2,6 +2,7 @@
 #define GAME_H
 
 #include <SFML/Graphics.hpp>
+#include <memory>
 #include <vector>
 #include "Types.h"
 #include "UIManager.h"
@@ -10,6 +11,7 @@
 #include "Cue.h"
 #include "AimGuide.h"
 #include "PhysicsEngine.h"
+#include "GameMode.h"
 
 struct PocketAnimation {
     Ball ball;
@@ -41,6 +43,8 @@ private:
 
     void startMatch();                  // susun ulang bola (F-01)
     bool cueBallMoving() const;
+    sf::Vector2f findOpenCueBallPosition() const;
+    bool isValidCuePosition(const sf::Vector2f& position) const;
     void startPocketAnimations();
     void updatePocketAnimations(float dt);
     bool hasPocketAnimation(int ballNumber) const;
@@ -48,6 +52,8 @@ private:
     sf::RenderWindow window;
     GameState state;
     UIManager ui;
+    // Polimorfisme: Game dapat menjalankan aturan PracticeMode atau TwoPlayerMode.
+    std::unique_ptr<GameMode> mode;
     Table table;
     std::vector<Ball> balls;            // balls[0] = putih, balls[n] = bola bernomor n
     Cue cue;
@@ -57,6 +63,9 @@ private:
     std::vector<bool> pocketAnimationStarted;
     std::vector<PocketAnimation> pocketAnimations;
     bool cueBallRespawnPending;
+    size_t notifiedPocketedCount;
+    // Titik awal putih disimpan agar Practice dapat mengembalikannya setelah scratch.
+    sf::Vector2f practiceCueStartPosition;
 };
 
 #endif
