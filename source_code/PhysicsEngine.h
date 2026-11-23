@@ -7,8 +7,8 @@
 #include "Table.h"
 
 namespace PhysicsConfig {
-    const float DEFAULT_FRICTION = 0.65f;
-    const float DEFAULT_RESTITUTION = 0.92f;
+    const float DEFAULT_FRICTION = 0.5f;
+    const float DEFAULT_RESTITUTION = 0.96f;
     const float DEFAULT_STOP_THRESHOLD = 4.0f;
     const int   DEFAULT_SUBSTEPS = 8;
     const float MAX_STEP_DT = 1.0f / 30.0f;
