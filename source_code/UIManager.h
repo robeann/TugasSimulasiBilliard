@@ -11,7 +11,6 @@ class Player;
 class TwoPlayerMode;
 
 // Tanggung jawab: menampilkan menu utama dan layar lain, serta menerima klik tombol.
-// Collaborator: Game.
 class UIManager {
 public:
     bool load();   // memuat font dan menyiapkan tombol; false jika gagal

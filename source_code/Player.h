@@ -11,7 +11,6 @@ enum class BallGroup {
     Stripe
 };
 
-// Menyimpan identitas, kelompok bola, dan nomor bola yang sudah masuk untuk satu pemain.
 class Player {
 public:
     explicit Player(const std::string& name = std::string());

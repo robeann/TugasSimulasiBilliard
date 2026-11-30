@@ -9,7 +9,6 @@ class GameMode {
 public:
     virtual ~GameMode() {}
 
-    // Implementasi turunan menentukan dampak bola yang masuk dan akhir suatu giliran.
     virtual void onBallPocketed(const Ball& ball) = 0;
     virtual void onTurnEnd(const std::vector<Ball>& balls) = 0;
     virtual bool isGameOver() const { return gameOver_; }

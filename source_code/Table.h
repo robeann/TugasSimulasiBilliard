@@ -1,4 +1,3 @@
-// Table.h - Class Table (Bab 5: bounds, pockets[6] | getBounds, draw)
 #ifndef TABLE_H
 #define TABLE_H
 
@@ -18,7 +17,6 @@ public:
     sf::FloatRect getBounds() const { return bounds_; }   // area kain (batas pantulan)
     void draw(sf::RenderTarget& window) const;
 
-    // ---- pendukung ----
     int           getPocketCount() const { return 6; }
     const Pocket& getPocket(int i) const { return pockets_[i]; }
     sf::Vector2f  getHeadSpot() const;   // posisi awal bola putih

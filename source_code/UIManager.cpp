@@ -77,14 +77,13 @@ void UIManager::drawPlayBackground(sf::RenderWindow& window, bool versus) {
              GameLayout::WINDOW_CENTER_X, versus ? 22.f : 56.5f,
              sf::Color(235, 205, 122));
     drawText(window,
-             "Mouse: bidik | Tahan+seret: tarik | Lepas: pukul | Klik kanan/Esc: batal | F1: kantong | R: reset",
+             "Mouse: bidik | Tahan+seret: tarik | Lepas: pukul | Klik kanan/Esc: batal | F1: kantong | R: reset | M: mute",
              14, GameLayout::WINDOW_CENTER_X, versus ? 615.f : 632.f,
              sf::Color(190, 211, 205));
 }
 
 void UIManager::drawPracticeStats(sf::RenderTarget& window, int pocketedCount,
                                   int shotCount) const {
-    // Statistik datang dari PracticeMode; UIManager hanya menyusunnya untuk ditampilkan.
     sf::Text statsText("BOLA MASUK: " + std::to_string(pocketedCount) + "/15  |  PUKULAN: " +
                        std::to_string(shotCount), font, 13);
     statsText.setFillColor(sf::Color(235, 205, 122));
@@ -106,10 +105,8 @@ void UIManager::drawBallInHandHint(sf::RenderTarget& window) const {
 }
 
 void UIManager::drawVersusHud(sf::RenderWindow& window, const TwoPlayerMode& mode) {
-    // Data giliran, kelompok, bola masuk, foul, dan ball in hand dibaca dari mode dan Player.
     const int secondsLeft = static_cast<int>(mode.getTimeLeft() + 0.999f);
 
-    // Kartu tengah menjaga VS, timer, dan status foul pisah dari panel pemain.
     const float centerPanelWidth = 160.f;
     const float panelY = 42.f;
     const float panelHeight = 48.f;
@@ -139,7 +136,6 @@ void UIManager::drawVersusHud(sf::RenderWindow& window, const TwoPlayerMode& mod
 
 void UIManager::drawPlayerPanel(sf::RenderWindow& window, const Player& player,
                                 int playerIndex, bool active) {
-    // Pemain aktif diberi penanda visual; informasi waktunya ditampilkan di HUD bagian atas.
     const float panelWidth = 400.f;
     const float panelX = playerIndex == 0 ? 140.f : GameLayout::WINDOW_WIDTH - 140.f - panelWidth;
     const float panelY = 42.f;
@@ -188,7 +184,6 @@ void UIManager::drawPlayerPanel(sf::RenderWindow& window, const Player& player,
                           panelY + 32.f);
     window.draw(groupText);
 
-    // Panel menampilkan daftar milik Player, tanpa menentukan kepemilikan atau aturan foul.
     const std::vector<int>& pocketedBalls = player.getPocketedBalls();
     sf::Text scoreText("BOLA MASUK: " + std::to_string(pocketedBalls.size()) + "/7", font, 11);
     scoreText.setFillColor(sf::Color(235, 205, 122));
@@ -241,7 +236,6 @@ void UIManager::drawBreakPocketedBalls(sf::RenderWindow& window,
 
 void UIManager::drawResult(sf::RenderWindow& window, const TwoPlayerMode& mode,
                            sf::Vector2f mousePos) {
-    // Layar hasil membaca pemenang dan alasan yang sudah ditetapkan TwoPlayerMode.
     drawBackground(window);
     drawText(window, "PERTANDINGAN SELESAI", 32, GameLayout::WINDOW_CENTER_X,
              245.f, sf::Color(235, 205, 122));

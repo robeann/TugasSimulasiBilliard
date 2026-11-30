@@ -34,7 +34,6 @@ void TwoPlayerMode::resetMatch()
 void TwoPlayerMode::beginShot()
 {
     if (gameOver_ || ballInHand_ || shotInProgress_) return;
-    // Kontak dan daftar bola masuk harus dimulai ulang untuk setiap pukulan.
     shotInProgress_ = true;
     foul_ = false;
     cueBallPocketed_ = false;
@@ -45,7 +44,6 @@ void TwoPlayerMode::beginShot()
 
 void TwoPlayerMode::recordFirstCueBallContact(int ballNumber)
 {
-    // Nilai pertama dipertahankan sampai akhir pukulan untuk pemeriksaan foul.
     if (shotInProgress_ && firstContactBallNumber_ < 0 && ballNumber > 0)
         firstContactBallNumber_ = ballNumber;
 }
@@ -177,7 +175,6 @@ void TwoPlayerMode::onTurnEnd(const std::vector<Ball>& balls)
                         owner.addPocketed(balls[number]);
                 }
             }
-            // Semua bola break kini tampil pada progres pemiliknya, bukan di daftar netral.
             breakPocketedCount_ = 0;
         }
     }

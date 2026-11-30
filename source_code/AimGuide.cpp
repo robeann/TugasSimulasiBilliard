@@ -110,7 +110,6 @@ void AimGuide::draw(sf::RenderTarget& window) const
     }
     const float mainGuideLength = std::max(0.f, availableLineLength - shortening);
 
-    // ghost ball (lingkaran transparan dengan garis tepi)
     sf::CircleShape ghost(radius_, 40);
     ghost.setOrigin(radius_, radius_);
     ghost.setPosition(ghostPosition_);
@@ -119,7 +118,6 @@ void AimGuide::draw(sf::RenderTarget& window) const
     ghost.setOutlineColor(sf::Color(255, 255, 255, 190));
     window.draw(ghost);
 
-    // arah bola target setelah terkena
     if (hasTarget_)
     {
         drawSolidLine(window, targetPos_ + targetDirection_ * radius_,
