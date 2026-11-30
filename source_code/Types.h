@@ -7,6 +7,7 @@ enum class GameState {
     Menu,
     Versus,
     Practice,
+    PracticeResult,
     Result
 };
 

@@ -26,12 +26,15 @@ public:
     void drawBallInHandHint(sf::RenderTarget& window) const;
     void drawResult(sf::RenderWindow& window, const TwoPlayerMode& mode,
                     sf::Vector2f mousePos);
+    void drawPracticeResult(sf::RenderWindow& window, int pocketedCount,
+                            int shotCount, sf::Vector2f mousePos);
     static sf::FloatRect getPowerBarRect(int playerIndex);
     void drawPowerBar(sf::RenderTarget& window, float power,
                       int playerIndex = 0, bool showPercentage = false) const;
 
     MenuAction menuClick(sf::Vector2f mousePos) const;
     ResultAction resultClick(sf::Vector2f mousePos) const;
+    ResultAction practiceResultClick(sf::Vector2f mousePos) const;
     const sf::Font& getFont() const { return font; }
 
 private:
@@ -51,6 +54,7 @@ private:
     Button btnPractice;
     Button btnExit;
     Button btnPlayAgain;
+    Button btnPracticeAgain;
     Button btnResultMenu;
 };
 

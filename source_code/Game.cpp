@@ -245,6 +245,16 @@ void Game::handleEvents() {
                     mode.reset();
                     state = GameState::Menu;
                 }
+            } else if (state == GameState::PracticeResult) {
+                const ResultAction action = ui.practiceResultClick(mouse);
+                if (action == ResultAction::PlayAgain) {
+                    startMatch();
+                    state = GameState::Practice;
+                } else if (action == ResultAction::MainMenu) {
+                    cue.cancelPull();
+                    mode.reset();
+                    state = GameState::Menu;
+                }
             } else if (state == GameState::Menu) {
                 MenuAction action = ui.menuClick(mouse);
                 if (action == MenuAction::StartVersus) {
@@ -309,7 +319,8 @@ void Game::handleEvents() {
 }
 
 void Game::update(float dt) {
-    if (state == GameState::Menu || state == GameState::Result) return;
+    if (state == GameState::Menu || state == GameState::Result ||
+        state == GameState::PracticeResult) return;
 
     TwoPlayerMode* versus = dynamic_cast<TwoPlayerMode*>(mode.get());
     const bool placingBallInHand = versus && versus->hasBallInHand();
@@ -340,6 +351,15 @@ void Game::update(float dt) {
         cueBallRespawnPending = false;
         pocketAnimationStarted[0] = false;
         // TODO: mode 1v1 akan menetapkan foul dan ball in hand untuk cue ball masuk.
+    }
+
+    PracticeMode* practice = dynamic_cast<PracticeMode*>(mode.get());
+    if (state == GameState::Practice && practice && practice->isGameOver() &&
+        !cueBallRespawnPending && physics.allBallsStopped(balls) &&
+        pocketAnimations.empty()) {
+        cue.cancelPull();
+        state = GameState::PracticeResult;
+        return;
     }
 
     if (versus && versus->hasBallInHand() && !hasPocketAnimation(0)) {
@@ -392,6 +412,15 @@ void Game::render() {
         if (versus) {
             sf::Vector2f mouse = window.mapPixelToCoords(sf::Mouse::getPosition(window));
             ui.drawResult(window, *versus, mouse);
+        } else {
+            ui.drawMenu(window, window.mapPixelToCoords(sf::Mouse::getPosition(window)));
+        }
+    } else if (state == GameState::PracticeResult) {
+        const PracticeMode* practice = dynamic_cast<const PracticeMode*>(mode.get());
+        if (practice) {
+            sf::Vector2f mouse = window.mapPixelToCoords(sf::Mouse::getPosition(window));
+            ui.drawPracticeResult(window, practice->getPocketedCount(),
+                                  practice->getShotCount(), mouse);
         } else {
             ui.drawMenu(window, window.mapPixelToCoords(sf::Mouse::getPosition(window)));
         }
