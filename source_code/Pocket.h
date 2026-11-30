@@ -1,4 +1,3 @@
-// Pocket.h - Class Pocket (Bab 5: position, radius | isBallInside)
 #ifndef POCKET_H
 #define POCKET_H
 
