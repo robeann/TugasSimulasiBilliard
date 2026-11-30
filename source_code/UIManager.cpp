@@ -31,6 +31,7 @@ bool UIManager::load() {
     btnPractice.setup(font, "PRACTICE", 400.f + uiCenterShift, 355.f, 300.f, 64.f);
     btnExit.setup(font, "EXIT", 400.f + uiCenterShift, 435.f, 300.f, 64.f);
     btnPlayAgain.setup(font, "MAIN LAGI", 490.f, 375.f, 300.f, 64.f);
+    btnPracticeAgain.setup(font, "LATIHAN LAGI", 490.f, 375.f, 300.f, 64.f);
     btnResultMenu.setup(font, "MENU UTAMA", 490.f, 455.f, 300.f, 64.f);
 
     background.setSize(sf::Vector2f(GameLayout::WINDOW_WIDTH, GameLayout::WINDOW_HEIGHT));
@@ -274,9 +275,31 @@ void UIManager::drawResult(sf::RenderWindow& window, const TwoPlayerMode& mode,
     btnResultMenu.draw(window, mousePos);
 }
 
+void UIManager::drawPracticeResult(sf::RenderWindow& window, int pocketedCount,
+                                   int shotCount, sf::Vector2f mousePos) {
+    drawBackground(window);
+    drawText(window, "LATIHAN SELESAI", 32, GameLayout::WINDOW_CENTER_X,
+             235.f, sf::Color(235, 205, 122));
+    drawText(window, "Seluruh bola berhasil dimasukkan!", 19,
+             GameLayout::WINDOW_CENTER_X, 280.f, sf::Color::White);
+    drawText(window, "BOLA MASUK: " + std::to_string(pocketedCount) + "/15", 21,
+             GameLayout::WINDOW_CENTER_X, 320.f, sf::Color(235, 205, 122));
+    drawText(window, "JUMLAH PUKULAN: " + std::to_string(shotCount), 18,
+             GameLayout::WINDOW_CENTER_X, 350.f, sf::Color(190, 211, 205));
+
+    btnPracticeAgain.draw(window, mousePos);
+    btnResultMenu.draw(window, mousePos);
+}
+
 ResultAction UIManager::resultClick(sf::Vector2f mousePos) const {
     // UI hanya mengembalikan aksi; Game yang menjalankan reset atau kembali ke menu.
     if (btnPlayAgain.contains(mousePos)) return ResultAction::PlayAgain;
+    if (btnResultMenu.contains(mousePos)) return ResultAction::MainMenu;
+    return ResultAction::None;
+}
+
+ResultAction UIManager::practiceResultClick(sf::Vector2f mousePos) const {
+    if (btnPracticeAgain.contains(mousePos)) return ResultAction::PlayAgain;
     if (btnResultMenu.contains(mousePos)) return ResultAction::MainMenu;
     return ResultAction::None;
 }
