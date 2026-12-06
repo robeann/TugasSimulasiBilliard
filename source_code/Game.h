@@ -11,6 +11,7 @@
 #include "Cue.h"
 #include "AimGuide.h"
 #include "PhysicsEngine.h"
+#include "SoundManager.h"
 #include "GameMode.h"
 
 struct PocketAnimation {
@@ -29,8 +30,6 @@ struct PocketAnimation {
     }
 };
 
-// Komponen utama: menjalankan game loop, mengelola jendela dan perpindahan layar,
-// serta menghubungkan komponen lain (komposisi: 1 Table, 16 Ball, 1 Cue, 1 AimGuide, 1 PhysicsEngine).
 class Game {
 public:
     Game();
@@ -41,7 +40,7 @@ private:
     void update(float dt);
     void render();
 
-    void startMatch();                  // susun ulang bola (F-01)
+    void startMatch();
     bool cueBallMoving() const;
     sf::Vector2f findOpenCueBallPosition() const;
     bool isValidCuePosition(const sf::Vector2f& position) const;
@@ -59,6 +58,7 @@ private:
     Cue cue;
     AimGuide aim;
     PhysicsEngine physics;
+    SoundManager sound;
     bool showPocketDebug;
     std::vector<bool> pocketAnimationStarted;
     std::vector<PocketAnimation> pocketAnimations;

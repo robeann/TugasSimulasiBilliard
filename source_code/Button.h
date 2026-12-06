@@ -4,7 +4,6 @@
 #include <SFML/Graphics.hpp>
 #include <string>
 
-// Class pendukung UIManager: satu tombol yang bisa digambar dan dicek posisi mouse-nya.
 class Button {
 public:
     void setup(const sf::Font& font, const std::string& label,

@@ -20,7 +20,7 @@ void Pocket::draw(sf::RenderTarget& window) const
     ring.setFillColor(sf::Color(36, 22, 12));
     window.draw(ring);
 
-    sf::CircleShape hole(r, 40);                    // lubang
+    sf::CircleShape hole(r, 40);
     hole.setOrigin(r, r);
     hole.setPosition(position_);
     hole.setFillColor(sf::Color(8, 8, 8));

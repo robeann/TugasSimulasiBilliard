@@ -1,6 +1,7 @@
 #ifndef PRACTICE_MODE_H
 #define PRACTICE_MODE_H
 
+#include <vector>
 #include "GameMode.h"
 
 // PracticeMode memakai antarmuka GameMode, tetapi tidak menerapkan aturan pertandingan.
@@ -20,6 +21,7 @@ public:
 private:
     int pocketedCount_;
     int shotCount_;
+    std::vector<int> pocketedTargets_;
 };
 
 #endif
