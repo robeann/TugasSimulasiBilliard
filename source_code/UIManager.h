@@ -13,7 +13,17 @@ class TwoPlayerMode;
 // Tanggung jawab: menampilkan menu utama dan layar lain, serta menerima klik tombol.
 class UIManager {
 public:
+    static const float NOTICE_DURATION_SECONDS;
+
+    UIManager();
     bool load();   // memuat font dan menyiapkan tombol; false jika gagal
+
+    void showNotice(const std::string& title, const std::string& detail,
+                    float duration);
+    void update(float dt);
+    void clearNotice();
+    bool isNoticeActive() const { return noticeActive; }
+    void drawNotice(sf::RenderWindow& window) const;
 
     void drawMenu(sf::RenderWindow& window, sf::Vector2f mousePos);
     // Latar layar bermain + label mode + petunjuk kontrol (meja, bola, stik digambar oleh Game).
@@ -55,6 +65,11 @@ private:
     Button btnPlayAgain;
     Button btnPracticeAgain;
     Button btnResultMenu;
+    bool noticeActive;
+    float noticeElapsed;
+    float noticeDuration;
+    std::string noticeTitle;
+    std::string noticeDetail;
 };
 
 #endif

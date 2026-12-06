@@ -4,6 +4,84 @@
 #include <iostream>
 
 namespace {
+    const float PLAYER_PANEL_WIDTH = 400.f;
+    const float PLAYER_PANEL_X_MARGIN = 140.f;
+    const float PLAYER_PANEL_Y = 26.f;
+    const float PLAYER_PANEL_HEIGHT = 70.f;
+    const float CENTER_PANEL_WIDTH = 160.f;
+    const float PLAYER_PANEL_TEXT_PADDING = 14.f;
+    const float PLAYER_PANEL_NAME_Y_OFFSET = 12.f;
+    const float PLAYER_PANEL_CONTENT_Y_OFFSET = 37.f;
+    const float PLAYER_BADGE_WIDTH = 76.f;
+    const float PLAYER_BADGE_HEIGHT = 17.f;
+    const float PLAYER_BADGE_Y_OFFSET = 4.f;
+    const float PLAYER_SLOT_RADIUS = 9.f;
+    const float PLAYER_SLOT_SPACING = 26.f;
+    const float PLAYER_SLOT_FIRST_CENTER_OFFSET = 70.f;
+    const float PLAYER_SLOT_OUTLINE_THICKNESS = 1.5f;
+    const float PLAYER_PANEL_ACTIVE_OUTLINE_THICKNESS = 1.5f;
+    const float PLAYER_PANEL_INACTIVE_OUTLINE_THICKNESS = 1.f;
+    const float EIGHT_BALL_RING_RADIUS = PLAYER_SLOT_RADIUS + 1.5f;
+    const float EIGHT_BALL_RING_OUTLINE_THICKNESS = 2.f;
+    const int PLAYER_GROUP_SLOT_COUNT = 7;
+    const unsigned int PLAYER_SLOT_POINT_COUNT = 32;
+    const sf::Uint8 INACTIVE_BALL_ALPHA = 155;
+
+    const sf::Color CENTER_PANEL_FILL(8, 30, 29, 230);
+    const sf::Color CENTER_PANEL_OUTLINE(87, 111, 101);
+    const sf::Color CENTER_PANEL_LABEL_COLOR(190, 211, 205);
+    const sf::Color ACTIVE_PANEL_FILL(21, 53, 45, 245);
+    const sf::Color INACTIVE_PANEL_FILL(8, 30, 29, 170);
+    const sf::Color ACTIVE_PANEL_OUTLINE(205, 170, 91);
+    const sf::Color INACTIVE_PANEL_OUTLINE(87, 111, 101, 145);
+    const sf::Color ACTIVE_NAME_COLOR(235, 205, 122);
+    const sf::Color INACTIVE_NAME_COLOR(205, 218, 210, 180);
+    const sf::Color ACTIVE_SECONDARY_TEXT(190, 211, 205);
+    const sf::Color INACTIVE_SECONDARY_TEXT(190, 211, 205, 165);
+    const sf::Color ACTIVE_SLOT_OUTLINE(130, 150, 142, 210);
+    const sf::Color INACTIVE_SLOT_OUTLINE(130, 150, 142, 115);
+    const sf::Color ACTIVE_EIGHT_SLOT_OUTLINE(65, 80, 74, 230);
+    const sf::Color INACTIVE_EIGHT_SLOT_OUTLINE(65, 80, 74, 145);
+    const sf::Color ACTIVE_EIGHT_BALL_RING(235, 205, 122, 240);
+    const sf::Color INACTIVE_EIGHT_BALL_RING(235, 205, 122, 150);
+    const sf::Color EMPTY_SLOT_FILL(0, 0, 0, 0);
+    const sf::Color ACTIVE_BADGE_FILL(205, 170, 91, 55);
+    const sf::Color ACTIVE_BADGE_OUTLINE(205, 170, 91, 180);
+    const sf::Color TIMER_NORMAL_COLOR(235, 205, 122);
+    const sf::Color TIMER_WARNING_COLOR(245, 220, 55);
+    const sf::Color TIMER_CRITICAL_COLOR(225, 55, 50);
+    const float TIMER_WARNING_SECONDS = 15.f;
+    const float TIMER_CRITICAL_SECONDS = 5.f;
+    const unsigned int CENTER_MODE_FONT_SIZE = 12;
+    const float CENTER_MODE_Y_OFFSET = 13.f;
+    const unsigned int CENTER_TIMER_FONT_SIZE = 16;
+    const float CENTER_TIMER_Y_OFFSET = 37.f;
+    const float CENTER_STATUS_Y_OFFSET = 58.f;
+    const unsigned int CENTER_STATUS_FONT_SIZE = 9;
+    const sf::Color CENTER_MODE_COLOR(235, 205, 122);
+    const float NOTICE_FADE_IN_SECONDS = 0.2f;
+    const float NOTICE_FADE_OUT_SECONDS = 0.3f;
+    const float NOTICE_BOX_WIDTH = 600.f;
+    const float NOTICE_BOX_HEIGHT = 174.f;
+    const float NOTICE_BORDER_THICKNESS = 2.f;
+    const float NOTICE_TITLE_Y_OFFSET = -48.f;
+    const float NOTICE_DETAIL_Y_OFFSET = 0.f;
+    const float NOTICE_RECIPIENT_Y_OFFSET = 42.f;
+    const unsigned int NOTICE_TITLE_FONT_SIZE = 34;
+    const unsigned int NOTICE_DETAIL_FONT_SIZE = 20;
+    const unsigned int NOTICE_RECIPIENT_FONT_SIZE = 18;
+    const sf::Color NOTICE_BACKGROUND_COLOR(8, 30, 29, 175);
+    const sf::Color NOTICE_BORDER_COLOR(205, 170, 91);
+    const sf::Color NOTICE_TITLE_COLOR(235, 75, 65);
+    const sf::Color NOTICE_DETAIL_COLOR(240, 240, 230);
+    const sf::Color NOTICE_RECIPIENT_COLOR(235, 205, 122);
+
+    sf::Color noticeColorWithOpacity(sf::Color color, float opacity)
+    {
+        color.a = static_cast<sf::Uint8>(color.a * opacity);
+        return color;
+    }
+
     sf::Color powerColor(float value)
     {
         const sf::Color green(55, 205, 105);
@@ -18,6 +96,93 @@ namespace {
             static_cast<sf::Uint8>(start.g + (end.g - start.g) * local),
             static_cast<sf::Uint8>(start.b + (end.b - start.b) * local));
     }
+}
+
+const float UIManager::NOTICE_DURATION_SECONDS = 2.5f;
+
+UIManager::UIManager()
+    : noticeActive(false), noticeElapsed(0.f), noticeDuration(0.f)
+{
+}
+
+void UIManager::showNotice(const std::string& title, const std::string& detail,
+                           float duration)
+{
+    if (duration <= 0.f) {
+        clearNotice();
+        return;
+    }
+
+    noticeTitle = title;
+    noticeDetail = detail;
+    noticeDuration = duration;
+    noticeElapsed = 0.f;
+    noticeActive = true;
+}
+
+void UIManager::update(float dt)
+{
+    if (!noticeActive || dt <= 0.f) return;
+    noticeElapsed += dt;
+    if (noticeElapsed >= noticeDuration) clearNotice();
+}
+
+void UIManager::clearNotice()
+{
+    noticeActive = false;
+    noticeElapsed = 0.f;
+    noticeDuration = 0.f;
+    noticeTitle.clear();
+    noticeDetail.clear();
+}
+
+void UIManager::drawNotice(sf::RenderWindow& window) const
+{
+    if (!noticeActive) return;
+
+    float opacity = 1.f;
+    if (noticeElapsed < NOTICE_FADE_IN_SECONDS)
+        opacity = noticeElapsed / NOTICE_FADE_IN_SECONDS;
+    else if (noticeDuration - noticeElapsed < NOTICE_FADE_OUT_SECONDS)
+        opacity = (noticeDuration - noticeElapsed) / NOTICE_FADE_OUT_SECONDS;
+    if (opacity < 0.f) opacity = 0.f;
+    if (opacity > 1.f) opacity = 1.f;
+
+    const sf::Vector2u windowSize = window.getSize();
+    const float centerX = windowSize.x / 2.f;
+    const float centerY = windowSize.y / 2.f;
+    sf::RectangleShape panel(sf::Vector2f(NOTICE_BOX_WIDTH, NOTICE_BOX_HEIGHT));
+    panel.setOrigin(NOTICE_BOX_WIDTH / 2.f, NOTICE_BOX_HEIGHT / 2.f);
+    panel.setPosition(centerX, centerY);
+    panel.setFillColor(noticeColorWithOpacity(NOTICE_BACKGROUND_COLOR, opacity));
+    panel.setOutlineThickness(NOTICE_BORDER_THICKNESS);
+    panel.setOutlineColor(noticeColorWithOpacity(NOTICE_BORDER_COLOR, opacity));
+    window.draw(panel);
+
+    const size_t separator = noticeDetail.find('\n');
+    const std::string detailLine = separator == std::string::npos
+        ? noticeDetail : noticeDetail.substr(0, separator);
+    const std::string recipientLine = separator == std::string::npos
+        ? std::string() : noticeDetail.substr(separator + 1);
+    const auto drawCenteredText = [this, &window, centerX, centerY, opacity](
+        const std::string& content, unsigned int fontSize, float yOffset,
+        sf::Color color) {
+        sf::Text text(content, font, fontSize);
+        text.setFillColor(noticeColorWithOpacity(color, opacity));
+        const sf::FloatRect bounds = text.getLocalBounds();
+        text.setOrigin(bounds.left + bounds.width / 2.f,
+                       bounds.top + bounds.height / 2.f);
+        text.setPosition(centerX, centerY + yOffset);
+        window.draw(text);
+    };
+
+    drawCenteredText(noticeTitle, NOTICE_TITLE_FONT_SIZE, NOTICE_TITLE_Y_OFFSET,
+                     NOTICE_TITLE_COLOR);
+    drawCenteredText(detailLine, NOTICE_DETAIL_FONT_SIZE, NOTICE_DETAIL_Y_OFFSET,
+                     NOTICE_DETAIL_COLOR);
+    if (!recipientLine.empty())
+        drawCenteredText(recipientLine, NOTICE_RECIPIENT_FONT_SIZE,
+                         NOTICE_RECIPIENT_Y_OFFSET, NOTICE_RECIPIENT_COLOR);
 }
 
 bool UIManager::load() {
@@ -73,9 +238,9 @@ void UIManager::drawMenu(sf::RenderWindow& window, sf::Vector2f mousePos) {
 
 void UIManager::drawPlayBackground(sf::RenderWindow& window, bool versus) {
     window.draw(background);
-    drawText(window, versus ? "MODE 1 VS 1" : "MODE PRACTICE", 20,
-             GameLayout::WINDOW_CENTER_X, versus ? 22.f : 56.5f,
-             sf::Color(235, 205, 122));
+    if (!versus)
+        drawText(window, "MODE PRACTICE", 20, GameLayout::WINDOW_CENTER_X,
+                 56.5f, sf::Color(235, 205, 122));
     drawText(window,
              "Mouse: bidik | Tahan+seret: tarik | Lepas: pukul | Klik kanan/Esc: batal | F1: kantong | R: reset | M: mute",
              14, GameLayout::WINDOW_CENTER_X, versus ? 615.f : 632.f,
@@ -105,26 +270,35 @@ void UIManager::drawBallInHandHint(sf::RenderTarget& window) const {
 }
 
 void UIManager::drawVersusHud(sf::RenderWindow& window, const TwoPlayerMode& mode) {
-    const int secondsLeft = static_cast<int>(mode.getTimeLeft() + 0.999f);
+    const float timeLeft = mode.getTimeLeft();
+    const int secondsLeft = static_cast<int>(timeLeft + 0.999f);
+    const sf::Color timerColor = timeLeft <= TIMER_CRITICAL_SECONDS
+        ? TIMER_CRITICAL_COLOR
+        : timeLeft <= TIMER_WARNING_SECONDS
+            ? TIMER_WARNING_COLOR : TIMER_NORMAL_COLOR;
 
-    const float centerPanelWidth = 160.f;
-    const float panelY = 42.f;
-    const float panelHeight = 48.f;
-    sf::RectangleShape centerPanel(sf::Vector2f(centerPanelWidth, panelHeight));
-    centerPanel.setOrigin(centerPanelWidth / 2.f, 0.f);
-    centerPanel.setPosition(GameLayout::WINDOW_CENTER_X, panelY);
-    centerPanel.setFillColor(sf::Color(8, 30, 29, 230));
+    sf::RectangleShape centerPanel(sf::Vector2f(CENTER_PANEL_WIDTH, PLAYER_PANEL_HEIGHT));
+    centerPanel.setOrigin(CENTER_PANEL_WIDTH / 2.f, 0.f);
+    centerPanel.setPosition(GameLayout::WINDOW_CENTER_X, PLAYER_PANEL_Y);
+    centerPanel.setFillColor(CENTER_PANEL_FILL);
     centerPanel.setOutlineThickness(1.f);
-    centerPanel.setOutlineColor(sf::Color(87, 111, 101));
+    centerPanel.setOutlineColor(CENTER_PANEL_OUTLINE);
     window.draw(centerPanel);
-    drawText(window, "VS", 12, GameLayout::WINDOW_CENTER_X, panelY + 9.f,
-             sf::Color(190, 211, 205));
-    drawText(window, "WAKTU: " + std::to_string(secondsLeft), 14,
-             GameLayout::WINDOW_CENTER_X, panelY + 24.f, sf::Color(235, 205, 122));
+    drawText(window, "MODE 1 VS 1", CENTER_MODE_FONT_SIZE,
+             GameLayout::WINDOW_CENTER_X, PLAYER_PANEL_Y + CENTER_MODE_Y_OFFSET,
+             CENTER_MODE_COLOR);
+    drawText(window, "WAKTU: " + std::to_string(secondsLeft),
+             CENTER_TIMER_FONT_SIZE, GameLayout::WINDOW_CENTER_X,
+             PLAYER_PANEL_Y + CENTER_TIMER_Y_OFFSET, timerColor);
     if (mode.hasBallInHand()) {
-        drawBallInHandHint(window);
+        drawText(window, "BALL IN HAND: klik posisi valid",
+                 CENTER_STATUS_FONT_SIZE, GameLayout::WINDOW_CENTER_X,
+                 PLAYER_PANEL_Y + CENTER_STATUS_Y_OFFSET,
+                 CENTER_MODE_COLOR);
     } else if (mode.wasLastShotFoul()) {
-        drawText(window, "FOUL", 9, GameLayout::WINDOW_CENTER_X, panelY + 41.f,
+        drawText(window, "FOUL", CENTER_STATUS_FONT_SIZE,
+                 GameLayout::WINDOW_CENTER_X,
+                 PLAYER_PANEL_Y + CENTER_STATUS_Y_OFFSET,
                  sf::Color(235, 178, 115));
     }
 
@@ -136,73 +310,123 @@ void UIManager::drawVersusHud(sf::RenderWindow& window, const TwoPlayerMode& mod
 
 void UIManager::drawPlayerPanel(sf::RenderWindow& window, const Player& player,
                                 int playerIndex, bool active) {
-    const float panelWidth = 400.f;
-    const float panelX = playerIndex == 0 ? 140.f : GameLayout::WINDOW_WIDTH - 140.f - panelWidth;
-    const float panelY = 42.f;
-    const float panelHeight = 48.f;
+    const float panelX = playerIndex == 0
+        ? PLAYER_PANEL_X_MARGIN
+        : GameLayout::WINDOW_WIDTH - PLAYER_PANEL_X_MARGIN - PLAYER_PANEL_WIDTH;
     const bool alignRight = playerIndex == 1;
-    sf::RectangleShape panel(sf::Vector2f(panelWidth, panelHeight));
-    panel.setPosition(panelX, panelY);
-    panel.setFillColor(active ? sf::Color(21, 53, 45, 245) : sf::Color(8, 30, 29, 230));
-    panel.setOutlineThickness(active ? 1.5f : 1.f);
-    panel.setOutlineColor(active ? sf::Color(205, 170, 91) : sf::Color(87, 111, 101));
+    sf::RectangleShape panel(sf::Vector2f(PLAYER_PANEL_WIDTH, PLAYER_PANEL_HEIGHT));
+    panel.setPosition(panelX, PLAYER_PANEL_Y);
+    panel.setFillColor(active ? ACTIVE_PANEL_FILL : INACTIVE_PANEL_FILL);
+    panel.setOutlineThickness(active
+        ? PLAYER_PANEL_ACTIVE_OUTLINE_THICKNESS
+        : PLAYER_PANEL_INACTIVE_OUTLINE_THICKNESS);
+    panel.setOutlineColor(active ? ACTIVE_PANEL_OUTLINE : INACTIVE_PANEL_OUTLINE);
     window.draw(panel);
 
     const std::string playerLabel = "PEMAIN " + std::to_string(playerIndex + 1) +
                                     ": " + player.getName();
     sf::Text nameText(playerLabel, font, 13);
-    nameText.setFillColor(active ? sf::Color(235, 205, 122) : sf::Color(205, 218, 210));
+    nameText.setFillColor(active ? ACTIVE_NAME_COLOR : INACTIVE_NAME_COLOR);
     const sf::FloatRect nameBounds = nameText.getLocalBounds();
     nameText.setOrigin(alignRight ? nameBounds.left + nameBounds.width : nameBounds.left,
                        nameBounds.top + nameBounds.height / 2.f);
-    nameText.setPosition(alignRight ? panelX + panelWidth - 14.f : panelX + 14.f,
-                         panelY + 12.f);
+    nameText.setPosition(alignRight
+                             ? panelX + PLAYER_PANEL_WIDTH - PLAYER_PANEL_TEXT_PADDING
+                             : panelX + PLAYER_PANEL_TEXT_PADDING,
+                         PLAYER_PANEL_Y + PLAYER_PANEL_NAME_Y_OFFSET);
     window.draw(nameText);
 
     if (active) {
-        const float badgeWidth = 76.f;
-        sf::RectangleShape badge(sf::Vector2f(badgeWidth, 17.f));
-        badge.setPosition(alignRight ? panelX + 14.f : panelX + panelWidth - badgeWidth - 14.f,
-                          panelY + 4.f);
-        badge.setFillColor(sf::Color(205, 170, 91, 55));
+        sf::RectangleShape badge(sf::Vector2f(PLAYER_BADGE_WIDTH, PLAYER_BADGE_HEIGHT));
+        badge.setPosition(alignRight
+                              ? panelX + PLAYER_PANEL_TEXT_PADDING
+                              : panelX + PLAYER_PANEL_WIDTH - PLAYER_BADGE_WIDTH -
+                                    PLAYER_PANEL_TEXT_PADDING,
+                          PLAYER_PANEL_Y + PLAYER_BADGE_Y_OFFSET);
+        badge.setFillColor(ACTIVE_BADGE_FILL);
         badge.setOutlineThickness(1.f);
-        badge.setOutlineColor(sf::Color(205, 170, 91, 180));
+        badge.setOutlineColor(ACTIVE_BADGE_OUTLINE);
         window.draw(badge);
-        drawText(window, "GILIRAN", 9, badge.getPosition().x + badgeWidth / 2.f,
-                 panelY + 12.f, sf::Color(235, 205, 122));
+        drawText(window, "GILIRAN", 9,
+                 badge.getPosition().x + PLAYER_BADGE_WIDTH / 2.f,
+                 PLAYER_PANEL_Y + PLAYER_PANEL_NAME_Y_OFFSET,
+                 ACTIVE_NAME_COLOR);
     }
 
     std::string groupLabel = " OPEN ";
     if (player.getGroup() == BallGroup::Solid) groupLabel = "SOLID";
     else if (player.getGroup() == BallGroup::Stripe) groupLabel = "STRIPE";
     sf::Text groupText(groupLabel, font, 11);
-    groupText.setFillColor(sf::Color(190, 211, 205));
+    groupText.setFillColor(active ? ACTIVE_SECONDARY_TEXT : INACTIVE_SECONDARY_TEXT);
     const sf::FloatRect groupBounds = groupText.getLocalBounds();
     groupText.setOrigin(alignRight ? groupBounds.left + groupBounds.width : groupBounds.left,
                         groupBounds.top + groupBounds.height / 2.f);
-    groupText.setPosition(alignRight ? panelX + panelWidth - 14.f : panelX + 14.f,
-                          panelY + 32.f);
+    groupText.setPosition(alignRight
+                              ? panelX + PLAYER_PANEL_WIDTH - PLAYER_PANEL_TEXT_PADDING
+                              : panelX + PLAYER_PANEL_TEXT_PADDING,
+                          PLAYER_PANEL_Y + PLAYER_PANEL_CONTENT_Y_OFFSET);
     window.draw(groupText);
 
     const std::vector<int>& pocketedBalls = player.getPocketedBalls();
-    sf::Text scoreText("BOLA MASUK: " + std::to_string(pocketedBalls.size()) + "/7", font, 11);
-    scoreText.setFillColor(sf::Color(235, 205, 122));
-    const sf::FloatRect scoreBounds = scoreText.getLocalBounds();
-    scoreText.setOrigin(alignRight ? scoreBounds.left + scoreBounds.width : scoreBounds.left,
-                        scoreBounds.top + scoreBounds.height / 2.f);
-    scoreText.setPosition(alignRight ? panelX + panelWidth - 120.f : panelX + 120.f,
-                          panelY + 32.f);
-    window.draw(scoreText);
+    const float firstSlotCenterX = alignRight
+        ? panelX + PLAYER_PANEL_WIDTH - PLAYER_SLOT_FIRST_CENTER_OFFSET
+        : panelX + PLAYER_SLOT_FIRST_CENTER_OFFSET;
+    const float direction = alignRight ? -1.f : 1.f;
+    const float slotY = PLAYER_PANEL_Y + PLAYER_PANEL_CONTENT_Y_OFFSET;
+    const sf::Color emptySlotOutline = active
+        ? ACTIVE_SLOT_OUTLINE : INACTIVE_SLOT_OUTLINE;
 
-    const float iconRadius = 8.f;
-    const float iconSpacing = 14.f;
-    const float firstIconCenterX = alignRight ? panelX + panelWidth - 255.f
-                                               : panelX + 255.f;
-    for (size_t i = 0; i < pocketedBalls.size(); ++i) {
-        Ball icon(pocketedBalls[i], iconRadius);
-        const float direction = alignRight ? -1.f : 1.f;
-        icon.setPosition(firstIconCenterX + direction * i * iconSpacing, panelY + 32.f);
-        icon.draw(window);
+    const auto drawEmptySlot = [&window](float centerX, float centerY,
+                                         float radius,
+                                         const sf::Color& outlineColor) {
+        sf::CircleShape slot(radius, PLAYER_SLOT_POINT_COUNT);
+        slot.setOrigin(radius, radius);
+        slot.setPosition(centerX, centerY);
+        slot.setFillColor(EMPTY_SLOT_FILL);
+        slot.setOutlineThickness(PLAYER_SLOT_OUTLINE_THICKNESS);
+        slot.setOutlineColor(outlineColor);
+        window.draw(slot);
+    };
+
+    for (int slotIndex = 0; slotIndex < PLAYER_GROUP_SLOT_COUNT; ++slotIndex) {
+        const float centerX = firstSlotCenterX +
+            direction * slotIndex * PLAYER_SLOT_SPACING;
+        if (static_cast<size_t>(slotIndex) < pocketedBalls.size()) {
+            Ball icon(pocketedBalls[slotIndex], PLAYER_SLOT_RADIUS);
+            icon.setPosition(centerX, slotY);
+            if (active)
+                icon.draw(window);
+            else
+                icon.drawAnimated(window, icon.getPosition(), 1.f, INACTIVE_BALL_ALPHA);
+        } else {
+            drawEmptySlot(centerX, slotY, PLAYER_SLOT_RADIUS, emptySlotOutline);
+        }
+    }
+
+    const float eightBallCenterX = firstSlotCenterX +
+        direction * PLAYER_GROUP_SLOT_COUNT * PLAYER_SLOT_SPACING;
+    if (player.hasClearedGroup()) {
+        sf::CircleShape readyRing(EIGHT_BALL_RING_RADIUS, PLAYER_SLOT_POINT_COUNT);
+        readyRing.setOrigin(EIGHT_BALL_RING_RADIUS, EIGHT_BALL_RING_RADIUS);
+        readyRing.setPosition(eightBallCenterX, slotY);
+        readyRing.setFillColor(EMPTY_SLOT_FILL);
+        readyRing.setOutlineThickness(EIGHT_BALL_RING_OUTLINE_THICKNESS);
+        readyRing.setOutlineColor(active
+            ? ACTIVE_EIGHT_BALL_RING : INACTIVE_EIGHT_BALL_RING);
+        window.draw(readyRing);
+
+        Ball eightBall(8, PLAYER_SLOT_RADIUS);
+        eightBall.setPosition(eightBallCenterX, slotY);
+        if (active)
+            eightBall.draw(window);
+        else
+            eightBall.drawAnimated(window, eightBall.getPosition(), 1.f,
+                                   INACTIVE_BALL_ALPHA);
+    } else {
+        const sf::Color eightSlotOutline = active
+            ? ACTIVE_EIGHT_SLOT_OUTLINE : INACTIVE_EIGHT_SLOT_OUTLINE;
+        drawEmptySlot(eightBallCenterX, slotY, PLAYER_SLOT_RADIUS,
+                      eightSlotOutline);
     }
 }
 
