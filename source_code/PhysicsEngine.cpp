@@ -1,12 +1,26 @@
 #include "PhysicsEngine.h"
+#include "SoundManager.h"
+#include <algorithm>
 #include <cmath>
+
+namespace {
+    const float LOUD_IMPACT_SPEED = 1200.f;
+    const float MIN_AUDIBLE_SPEED = 25.f;
+
+    float impactVolume(float speed)
+    {
+        const float volume = speed / LOUD_IMPACT_SPEED;
+        return volume > 1.f ? 1.f : volume;
+    }
+}
 
 PhysicsEngine::PhysicsEngine(float friction,
                              float restitution,
                              float stopThreshold,
                              int subSteps)
     : friction_(friction), restitution_(restitution), stopThreshold_(stopThreshold),
-      subSteps_(subSteps > 0 ? subSteps : 1), firstCueBallCollisionNumber_(-1)
+      subSteps_(subSteps > 0 ? subSteps : 1), firstCueBallCollisionNumber_(-1),
+      soundManager_(nullptr)
 {
 }
 
@@ -34,8 +48,6 @@ void PhysicsEngine::update(std::vector<Ball>& balls, const Table& table, float d
         {
             if (!balls[i].isPocketed()) resolveWallCollisions(balls[i], table);
         }
-
-        // TODO: SoundManager - putar suara tumbukan dan pantulan di sini nanti.
     }
 }
 
@@ -53,7 +65,7 @@ void PhysicsEngine::capturePocketedBalls(std::vector<Ball>& balls, const Table& 
             ball.setPocketed(true);
             ball.setVelocity(sf::Vector2f(0.f, 0.f));
             pocketedBallNumbers_.push_back(ball.getNumber());
-            // TODO: SoundManager - mainkan suara saat bola masuk kantong.
+            if (soundManager_) soundManager_->play(SoundEffect::Pocket, 0.9f);
             break;
         }
     }
@@ -136,31 +148,47 @@ void PhysicsEngine::resolveWallCollisions(Ball& ball, const Table& table) const
     const float radius = ball.getRadius();
     sf::Vector2f position = ball.getPosition();
     sf::Vector2f velocity = ball.getVelocity();
+    float wallImpactSpeed = 0.f;
 
     if (position.x - radius < bounds.left && !isPocketMouth(ball, table, 0))
     {
         position.x = bounds.left + radius;
-        if (velocity.x < 0.f) velocity.x = -velocity.x * restitution_;
+        if (velocity.x < 0.f) {
+            wallImpactSpeed = std::max(wallImpactSpeed, -velocity.x);
+            velocity.x = -velocity.x * restitution_;
+        }
     }
     else if (position.x + radius > bounds.left + bounds.width && !isPocketMouth(ball, table, 1))
     {
         position.x = bounds.left + bounds.width - radius;
-        if (velocity.x > 0.f) velocity.x = -velocity.x * restitution_;
+        if (velocity.x > 0.f) {
+            wallImpactSpeed = std::max(wallImpactSpeed, velocity.x);
+            velocity.x = -velocity.x * restitution_;
+        }
     }
 
     if (position.y - radius < bounds.top && !isPocketMouth(ball, table, 2))
     {
         position.y = bounds.top + radius;
-        if (velocity.y < 0.f) velocity.y = -velocity.y * restitution_;
+        if (velocity.y < 0.f) {
+            wallImpactSpeed = std::max(wallImpactSpeed, -velocity.y);
+            velocity.y = -velocity.y * restitution_;
+        }
     }
     else if (position.y + radius > bounds.top + bounds.height && !isPocketMouth(ball, table, 3))
     {
         position.y = bounds.top + bounds.height - radius;
-        if (velocity.y > 0.f) velocity.y = -velocity.y * restitution_;
+        if (velocity.y > 0.f) {
+            wallImpactSpeed = std::max(wallImpactSpeed, velocity.y);
+            velocity.y = -velocity.y * restitution_;
+        }
     }
 
     ball.setPosition(position);
     ball.setVelocity(velocity);
+
+    if (soundManager_ && wallImpactSpeed > MIN_AUDIBLE_SPEED)
+        soundManager_->play(SoundEffect::CushionHit, impactVolume(wallImpactSpeed) * 0.8f);
 }
 
 void PhysicsEngine::resolveBallCollisions(std::vector<Ball>& balls)
@@ -215,6 +243,9 @@ void PhysicsEngine::resolveBallCollisions(std::vector<Ball>& balls)
             const sf::Vector2f vb = b.getVelocity();
             const float vn = (va.x - vb.x) * normal.x + (va.y - vb.y) * normal.y;
             if (vn <= 0.f) continue;
+
+            if (soundManager_ && vn > MIN_AUDIBLE_SPEED)
+                soundManager_->play(SoundEffect::BallCollision, impactVolume(vn));
 
             const float impulse = (1.f + restitution_) * vn / 2.f;
             sf::Vector2f newVa = va - normal * impulse;

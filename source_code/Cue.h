@@ -1,4 +1,3 @@
-// Cue.h - Class Cue (Bab 5: angle, pull, power | setAngle, shoot)
 #ifndef CUE_H
 #define CUE_H
 
@@ -18,16 +17,16 @@ public:
     void beginPull(const sf::Vector2f& mousePos);
     void updatePull(const sf::Vector2f& mousePos);
     void cancelPull();
-    void shoot(Ball& cueBall);           // beri kecepatan awal sesuai power, lalu reset tarikan
+    void shoot(Ball& cueBall);
     void draw(sf::RenderTarget& window, const Ball& cueBall) const;
 
-    float getAngle() const { return angle_; }   // radian, arah bidikan
+    float getAngle() const { return angle_; }
     float getPower() const { return power_; }
     float getPull() const { return pull_; }
     bool isPulling() const { return isPulling_; }
     static float maxPull() { return 150.f; }
     static float minShotPower() { return 0.03f; }
-    static float maxSpeed() { return 1700.f; }  // kecepatan bola (px/detik) pada power 1
+    static float maxSpeed() { return 1400.f; }  // kecepatan bola (px/detik) pada power 1
 
 private:
     float widthAt(float x) const;

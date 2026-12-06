@@ -1,4 +1,3 @@
-// AimGuide.h - Class AimGuide (Bab 5: ghostPosition, targetDirection | calculate, draw)
 #ifndef AIMGUIDE_H
 #define AIMGUIDE_H
 
@@ -9,7 +8,6 @@
 class AimGuide
 {
 public:
-    // bounds = Table::getBounds() (dipakai bila garis bidik mengenai dinding)
     AimGuide();
     explicit AimGuide(const sf::FloatRect& bounds);
 

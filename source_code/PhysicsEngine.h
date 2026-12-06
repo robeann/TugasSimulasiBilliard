@@ -6,9 +6,11 @@
 #include "Ball.h"
 #include "Table.h"
 
+class SoundManager;
+
 namespace PhysicsConfig {
-    const float DEFAULT_FRICTION = 0.5f;
-    const float DEFAULT_RESTITUTION = 0.96f;
+    const float DEFAULT_FRICTION = 0.65f;
+    const float DEFAULT_RESTITUTION = 0.92f;
     const float DEFAULT_STOP_THRESHOLD = 4.0f;
     const int   DEFAULT_SUBSTEPS = 8;
     const float MAX_STEP_DT = 1.0f / 30.0f;
@@ -25,9 +27,9 @@ public:
     bool allBallsStopped(const std::vector<Ball>& balls) const;
     const std::vector<int>& getPocketedBalls() const { return pocketedBallNumbers_; }
     void resetPocketedBalls() { pocketedBallNumbers_.clear(); }
-    // Kontak pertama cue disimpan per pukulan sebagai masukan pemeriksaan foul 1v1.
     int getFirstCueBallCollisionNumber() const { return firstCueBallCollisionNumber_; }
     void resetShotEvents() { firstCueBallCollisionNumber_ = -1; }
+    void setSoundManager(SoundManager* sound) { soundManager_ = sound; }
 
 private:
     void updateSingleBall(Ball& ball, float dt) const;
@@ -42,6 +44,7 @@ private:
     int   subSteps_;
     std::vector<int> pocketedBallNumbers_;
     int firstCueBallCollisionNumber_;
+    SoundManager* soundManager_;
 };
 
 #endif

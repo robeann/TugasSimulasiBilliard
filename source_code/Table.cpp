@@ -28,7 +28,7 @@ void Table::build()
     bevel.setFillColor(sf::Color(112, 72, 38));
     rects_.push_back(bevel);
 
-    // 2) kain biru
+    // 2) kain (felt)
     sf::RectangleShape felt(sf::Vector2f(w + 2 * c, h + 2 * c));
     felt.setPosition(x - c, y - c);
     felt.setFillColor(sf::Color(24, 61, 116));
