@@ -26,7 +26,7 @@ public:
     bool isPulling() const { return isPulling_; }
     static float maxPull() { return 150.f; }
     static float minShotPower() { return 0.03f; }
-    static float maxSpeed() { return 1400.f; }  // kecepatan bola (px/detik) pada power 1
+    static float maxSpeed() { return 1700.f; }  // kecepatan bola (px/detik) pada power 1
 
 private:
     float widthAt(float x) const;
