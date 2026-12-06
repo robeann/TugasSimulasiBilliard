@@ -28,6 +28,7 @@ void Table::build()
     bevel.setFillColor(sf::Color(112, 72, 38));
     rects_.push_back(bevel);
 
+    // 2) kain (felt)
     sf::RectangleShape felt(sf::Vector2f(w + 2 * c, h + 2 * c));
     felt.setPosition(x - c, y - c);
     felt.setFillColor(sf::Color(24, 61, 116));
@@ -52,6 +53,7 @@ void Table::build()
     addCushion(sf::Vector2f(x, y + gc),             sf::Vector2f(x, y + h - gc),         sf::Vector2f(-1, 0));
     addCushion(sf::Vector2f(x + w, y + gc),         sf::Vector2f(x + w, y + h - gc),     sf::Vector2f(1, 0));
 
+    // 5) diamond pada bingkai kayu
     const float dOff = c + f / 2.f;
     for (int i = 1; i <= 7; ++i)
     {
@@ -65,6 +67,7 @@ void Table::build()
         addDiamond(x + w + dOff, y + h * i / 4.f);
     }
 
+    // 6) garis kepala + dua spot
     headString_.setSize(sf::Vector2f(1.5f, h));
     headString_.setPosition(x + w * 0.25f, y);
     headString_.setFillColor(sf::Color(255, 255, 255, 45));
