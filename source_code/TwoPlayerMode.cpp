@@ -116,21 +116,29 @@ FoulType TwoPlayerMode::determineFoulType() const
     if (cueBallPocketed_) return FoulType::CueBallPocketed;
     if (firstContactBallNumber_ < 0) return FoulType::NoBallHit;
 
+    return isValidFirstContact(firstContactBallNumber_)
+        ? FoulType::None : FoulType::WrongBallHit;
+}
+
+bool TwoPlayerMode::isValidTargetBall(int ballNumber) const
+{
+    return isValidFirstContact(ballNumber);
+}
+
+bool TwoPlayerMode::isValidFirstContact(int ballNumber) const
+{
+    if (ballNumber != 8 && !isGroupBall(ballNumber)) return false;
+
     const Player& activePlayer = players_[turnManager_.getCurrentPlayer()];
     const BallGroup group = activePlayer.getGroup();
     if (group == BallGroup::Unassigned)
     {
-        if (firstContactBallNumber_ == 8)
-            return breakShot_ ? FoulType::None : FoulType::WrongBallHit;
-        return isGroupBall(firstContactBallNumber_)
-            ? FoulType::None : FoulType::WrongBallHit;
+        return ballNumber == 8 ? breakShot_ : isGroupBall(ballNumber);
     }
 
     if (isGroupClearedBeforeShot(group))
-        return firstContactBallNumber_ == 8
-            ? FoulType::None : FoulType::WrongBallHit;
-    return isBallInGroup(firstContactBallNumber_, group)
-        ? FoulType::None : FoulType::WrongBallHit;
+        return ballNumber == 8;
+    return isBallInGroup(ballNumber, group);
 }
 
 void TwoPlayerMode::assignGroups(BallGroup activePlayerGroup)
