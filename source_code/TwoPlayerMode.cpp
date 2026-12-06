@@ -110,17 +110,28 @@ bool TwoPlayerMode::checkFoul() const
     // Scratch atau tidak menyentuh bola lebih dulu selalu dianggap foul.
     if (cueBallPocketed_ || firstContactBallNumber_ < 0) return true;
 
+    return !isValidFirstContact(firstContactBallNumber_);
+}
+
+bool TwoPlayerMode::isValidTargetBall(int ballNumber) const
+{
+    return isValidFirstContact(ballNumber);
+}
+
+bool TwoPlayerMode::isValidFirstContact(int ballNumber) const
+{
+    if (ballNumber != 8 && !isGroupBall(ballNumber)) return false;
+
     const Player& activePlayer = players_[turnManager_.getCurrentPlayer()];
     const BallGroup group = activePlayer.getGroup();
     if (group == BallGroup::Unassigned)
     {
-        if (firstContactBallNumber_ == 8) return !breakShot_;
-        return !isGroupBall(firstContactBallNumber_);
+        return ballNumber == 8 ? breakShot_ : isGroupBall(ballNumber);
     }
 
     if (isGroupClearedBeforeShot(group))
-        return firstContactBallNumber_ != 8;
-    return !isBallInGroup(firstContactBallNumber_, group);
+        return ballNumber == 8;
+    return isBallInGroup(ballNumber, group);
 }
 
 void TwoPlayerMode::assignGroups(BallGroup activePlayerGroup)
