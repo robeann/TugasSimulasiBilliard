@@ -14,6 +14,9 @@
 #include "SoundManager.h"
 #include "GameMode.h"
 
+class TwoPlayerMode;
+struct TurnResult;
+
 struct PocketAnimation {
     Ball ball;
     sf::Vector2f startPosition;
@@ -41,6 +44,7 @@ private:
     void render();
 
     void startMatch();
+    void showFoulNotice(const TwoPlayerMode& versus, const TurnResult& result);
     bool cueBallMoving() const;
     sf::Vector2f findOpenCueBallPosition() const;
     bool isValidCuePosition(const sf::Vector2f& position) const;

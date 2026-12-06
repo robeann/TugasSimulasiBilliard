@@ -3,6 +3,7 @@
 #include <fstream>
 
 namespace {
+    const float SOUND_OUTPUT_GAIN = 1.15f;
     const char* const FILE_NAMES[] = {
         "cue_hit.wav",
         "ball_collision.wav",
@@ -73,7 +74,8 @@ void SoundManager::play(SoundEffect effect, float volume, float pitch)
     sf::Sound& voice = voices[chosen];
     voice.stop();
     voice.setBuffer(buffers[index]);
-    voice.setVolume(volume * 100.f);
+    const float outputVolume = volume * SOUND_OUTPUT_GAIN * 100.f;
+    voice.setVolume(outputVolume > 100.f ? 100.f : outputVolume);
     voice.setPitch(pitch);
     voice.play();
 }
