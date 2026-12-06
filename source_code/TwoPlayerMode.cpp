@@ -107,10 +107,17 @@ bool TwoPlayerMode::hasPocketed(int ballNumber) const
 
 bool TwoPlayerMode::checkFoul() const
 {
-    // Scratch atau tidak menyentuh bola lebih dulu selalu dianggap foul.
-    if (cueBallPocketed_ || firstContactBallNumber_ < 0) return true;
+    return determineFoulType() != FoulType::None;
+}
 
-    return !isValidFirstContact(firstContactBallNumber_);
+FoulType TwoPlayerMode::determineFoulType() const
+{
+    // Scratch atau tidak menyentuh bola lebih dulu selalu dianggap foul.
+    if (cueBallPocketed_) return FoulType::CueBallPocketed;
+    if (firstContactBallNumber_ < 0) return FoulType::NoBallHit;
+
+    return isValidFirstContact(firstContactBallNumber_)
+        ? FoulType::None : FoulType::WrongBallHit;
 }
 
 bool TwoPlayerMode::isValidTargetBall(int ballNumber) const
@@ -145,10 +152,18 @@ void TwoPlayerMode::assignGroups(BallGroup activePlayerGroup)
 
 void TwoPlayerMode::onTurnEnd(const std::vector<Ball>& balls)
 {
-    if (!shotInProgress_ || gameOver_) return;
+    onTurnEndWithResult(balls);
+}
+
+TurnResult TwoPlayerMode::onTurnEndWithResult(const std::vector<Ball>& balls)
+{
+    if (!shotInProgress_ || gameOver_)
+        return TurnResult{FoulType::None, turnManager_.getCurrentPlayer(),
+                          ballInHand_, gameOver_};
 
     // Aturan pukulan baru diputuskan setelah seluruh bola berhenti dan event kantong terkumpul.
-    foul_ = checkFoul();
+    const FoulType foulType = determineFoulType();
+    foul_ = foulType != FoulType::None;
     lastShotWasFoul_ = foul_;
     const int active = turnManager_.getCurrentPlayer();
     const int opponent = (active + 1) % 2;
@@ -224,7 +239,7 @@ void TwoPlayerMode::onTurnEnd(const std::vector<Ball>& balls)
         else
             winReason_ = WinReason::EightBallLegal;
         finishShot();
-        return;
+        return TurnResult{foulType, winnerIndex_, ballInHand_, gameOver_};
     }
 
     if (foul_)
@@ -246,7 +261,10 @@ void TwoPlayerMode::onTurnEnd(const std::vector<Ball>& balls)
     }
 
     breakShot_ = false;
+    const bool awardedBallInHand = ballInHand_;
     finishShot();
+    return TurnResult{foulType, turnManager_.getCurrentPlayer(),
+                      awardedBallInHand, gameOver_};
 }
 
 void TwoPlayerMode::finishShot()
@@ -264,15 +282,19 @@ bool TwoPlayerMode::updateTurnTimer(float dt)
     return turnManager_.isTimeUp();
 }
 
-void TwoPlayerMode::onTimeUp()
+TurnResult TwoPlayerMode::onTimeUp()
 {
-    if (gameOver_ || shotInProgress_) return;
+    if (gameOver_ || shotInProgress_)
+        return TurnResult{FoulType::None, turnManager_.getCurrentPlayer(),
+                          ballInHand_, gameOver_};
     // Waktu habis diperlakukan sebagai foul, lalu hak menempatkan cue diberikan ke lawan.
     foul_ = true;
     lastShotWasFoul_ = true;
     ballInHand_ = true;
     turnManager_.switchTurn();
     foul_ = false;
+    return TurnResult{FoulType::TimeUp, turnManager_.getCurrentPlayer(),
+                      ballInHand_, gameOver_};
 }
 
 const Player* TwoPlayerMode::getWinner() const

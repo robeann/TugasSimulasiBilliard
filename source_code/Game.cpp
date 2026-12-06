@@ -24,6 +24,7 @@ Game::Game()
                   "SimulasiBilliard",
                   sf::Style::Titlebar | sf::Style::Close, settings);
     window.setFramerateLimit(60);
+    window.setMouseCursorVisible(true);
 
     if (!ui.load()) {
         window.close();
@@ -36,6 +37,7 @@ Game::Game()
 }
 
 void Game::startMatch() {
+    ui.clearNotice();
     table.rackBalls(balls, BALL_RADIUS);
     practiceCueStartPosition = balls[0].getPosition();
     cue.cancelPull();
@@ -48,6 +50,43 @@ void Game::startMatch() {
     if (practice) practice->resetRack();
     TwoPlayerMode* versus = dynamic_cast<TwoPlayerMode*>(mode.get());
     if (versus) versus->resetMatch();
+}
+
+void Game::showFoulNotice(const TwoPlayerMode& versus, const TurnResult& result)
+{
+    if (result.foul == FoulType::None) return;
+
+    std::string reason;
+    switch (result.foul)
+    {
+        case FoulType::CueBallPocketed:
+            reason = "Bola putih masuk ke kantong.";
+            break;
+        case FoulType::NoBallHit:
+            reason = "Bola putih tidak mengenai bola mana pun.";
+            break;
+        case FoulType::WrongBallHit:
+            reason = "Bola pertama yang dikenai bukan bola kelompok pemain.";
+            break;
+        case FoulType::TimeUp:
+            reason = "Waktu giliran habis.";
+            break;
+        default:
+            return;
+    }
+
+    const std::string& nextPlayerName =
+        versus.getPlayer(result.nextPlayer).getName();
+    std::string recipient;
+    if (result.ballInHand)
+        recipient = nextPlayerName + " mendapat Ball in Hand.";
+    else if (result.gameOver)
+        recipient = nextPlayerName + " memenangkan pertandingan.";
+    else
+        recipient = nextPlayerName + " mendapat giliran berikutnya.";
+
+    ui.showNotice("FOUL!", reason + "\n" + recipient,
+                  UIManager::NOTICE_DURATION_SECONDS);
 }
 
 bool Game::cueBallMoving() const {
@@ -206,18 +245,25 @@ void Game::handleEvents() {
     while (window.pollEvent(event)) {
         if (event.type == sf::Event::Closed) {
             window.close();
+            continue;
         }
 
+        if (event.type == sf::Event::KeyPressed &&
+            event.key.code == sf::Keyboard::Escape) {
+            if (state == GameState::Menu) window.close();
+            else if (state == GameState::Practice) {
+                cue.cancelPull();
+                state = GameState::Menu;
+                mode.reset();
+            } else if (cue.isPulling()) cue.cancelPull();
+            else { state = GameState::Menu; mode.reset(); }
+            ui.clearNotice();
+            continue;
+        }
+
+        if (ui.isNoticeActive()) continue;
+
         if (event.type == sf::Event::KeyPressed) {
-            if (event.key.code == sf::Keyboard::Escape) {
-                if (state == GameState::Menu) window.close();
-                else if (state == GameState::Practice) {
-                    cue.cancelPull();
-                    state = GameState::Menu;
-                    mode.reset();
-                } else if (cue.isPulling()) cue.cancelPull();
-                else { state = GameState::Menu; mode.reset(); }
-            }
             if (event.key.code == sf::Keyboard::R &&
                 (state == GameState::Versus || state == GameState::Practice)) {
                 // Rack dan statistik mode direset melalui jalur awal pertandingan yang sama.
@@ -319,6 +365,10 @@ void Game::handleEvents() {
 }
 
 void Game::update(float dt) {
+    const bool noticeWasActive = ui.isNoticeActive();
+    ui.update(dt);
+    if (noticeWasActive) return;
+
     if (state == GameState::Menu || state == GameState::Result ||
         state == GameState::PracticeResult) return;
 
@@ -370,19 +420,24 @@ void Game::update(float dt) {
     if (versus && versus->hasShotInProgress() && physics.allBallsStopped(balls) &&
         pocketAnimations.empty()) {
         versus->recordFirstCueBallContact(physics.getFirstCueBallCollisionNumber());
-        versus->onTurnEnd(balls);
-        if (versus->isGameOver()) {
+        const TurnResult turnResult = versus->onTurnEndWithResult(balls);
+        if (turnResult.foul != FoulType::None)
+            showFoulNotice(*versus, turnResult);
+        if (turnResult.gameOver) {
             cue.cancelPull();
             state = GameState::Result;
             return;
         }
+        if (turnResult.foul != FoulType::None) return;
     }
 
     if (versus && !versus->isGameOver() && !versus->hasShotInProgress() &&
         physics.allBallsStopped(balls) && pocketAnimations.empty() &&
         versus->updateTurnTimer(dt)) {
         cue.cancelPull();
-        versus->onTimeUp();
+        const TurnResult turnResult = versus->onTimeUp();
+        showFoulNotice(*versus, turnResult);
+        return;
     }
 
     if (versus && versus->hasBallInHand()) return;
@@ -433,7 +488,8 @@ void Game::render() {
         const PracticeMode* practice = dynamic_cast<const PracticeMode*>(mode.get());
         if (practice) ui.drawPracticeStats(window, practice->getPocketedCount(),
                                            practice->getShotCount());
-        ui.drawPowerBar(window, cue.getPower(), 0, cue.isPulling());
+        const int powerBarPlayer = versus ? versus->getCurrentPlayerIndex() : 0;
+        ui.drawPowerBar(window, cue.getPower(), powerBarPlayer, cue.isPulling());
         table.draw(window);
         for (size_t i = 0; i < pocketAnimations.size(); ++i)
         {
@@ -472,5 +528,6 @@ void Game::render() {
             cue.draw(window, balls[0]);
         }
     }
+    ui.drawNotice(window);
     window.display();
 }

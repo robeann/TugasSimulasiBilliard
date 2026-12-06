@@ -13,6 +13,21 @@ enum class WinReason {
     EightBallWithFoul
 };
 
+enum class FoulType {
+    None,
+    CueBallPocketed,
+    NoBallHit,
+    WrongBallHit,
+    TimeUp
+};
+
+struct TurnResult {
+    FoulType foul;
+    int nextPlayer;
+    bool ballInHand;
+    bool gameOver;
+};
+
 // Aturan khusus pertandingan dua pemain; Game memanggilnya lewat antarmuka GameMode.
 class TwoPlayerMode : public GameMode {
 public:
@@ -25,10 +40,10 @@ public:
     bool hasBallInHand() const { return ballInHand_; }
     void confirmBallInHand() { ballInHand_ = false; }
     bool updateTurnTimer(float dt);
-    void onTimeUp();
 
     void onBallPocketed(const Ball& ball);
     void onTurnEnd(const std::vector<Ball>& balls);
+    TurnResult onTurnEndWithResult(const std::vector<Ball>& balls);
     bool checkFoul() const;
     bool isValidTargetBall(int ballNumber) const;
     bool isGameOver() const { return gameOver_; }
@@ -43,7 +58,10 @@ public:
     const std::vector<int>& getPocketedTargetNumbers() const { return pocketedTargets_; }
     size_t getBreakPocketedCount() const { return breakPocketedCount_; }
 
+    TurnResult onTimeUp();
+
 private:
+    FoulType determineFoulType() const;
     bool isGroupBall(int ballNumber) const;
     bool isBallInGroup(int ballNumber, BallGroup group) const;
     bool isGroupCleared(BallGroup group) const;
