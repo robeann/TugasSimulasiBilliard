@@ -5,6 +5,14 @@
 
 namespace {
     const float AIM_LINE_THICKNESS = 4.f;
+    const float AIM_INVALID_LINE_THICKNESS = 4.5f;
+    const float AIM_INVALID_LINE_LENGTH_SCALE = 1.18f;
+    const float AIM_INVALID_TARGET_GAP = 3.f;
+    const float AIM_INVALID_MARKER_THICKNESS = 3.5f;
+    const float AIM_INVALID_MARKER_OUTLINE_THICKNESS = 5.5f;
+    const float AIM_INVALID_MARKER_CIRCLE_RADIUS_SCALE = 0.8f;
+    const float AIM_INVALID_MARKER_CIRCLE_THICKNESS = 2.2f;
+    const float AIM_INVALID_MARKER_CIRCLE_OUTLINE_THICKNESS = 3.2f;
     const float AIM_TARGET_THICKNESS = 3.f;
     const float AIM_LINE_SHORTENING = 8.f;
     const float AIM_TARGET_LENGTH = 55.f;
@@ -24,15 +32,27 @@ namespace {
         line.setFillColor(color);
         window.draw(line);
     }
+
+    void drawOutlinedLine(sf::RenderTarget& window, const sf::Vector2f& start,
+                          const sf::Vector2f& end, float thickness,
+                          float outlineThickness, sf::Color color)
+    {
+        drawSolidLine(window, start, end, outlineThickness, sf::Color(10, 10, 10));
+        drawSolidLine(window, start, end, thickness, color);
+    }
 }
 
 AimGuide::AimGuide()
-    : bounds_(0, 0, 0, 0), radius_(12.f), hasTarget_(false) {}
+    : bounds_(0, 0, 0, 0), radius_(12.f), targetBallNumber_(-1),
+      hasTarget_(false), targetValid_(true) {}
 AimGuide::AimGuide(const sf::FloatRect& bounds)
-    : bounds_(bounds), radius_(12.f), hasTarget_(false) {}
+    : bounds_(bounds), radius_(12.f), targetBallNumber_(-1),
+      hasTarget_(false), targetValid_(true) {}
 
 void AimGuide::calculate(const Ball& cueBall, const std::vector<Ball>& balls, float angle)
 {
+    targetBallNumber_ = -1;
+    targetValid_ = true;
     cuePos_ = cueBall.getPosition();
     radius_ = cueBall.getRadius();
     const sf::Vector2f d(std::cos(angle), std::sin(angle));
@@ -66,6 +86,7 @@ void AimGuide::calculate(const Ball& cueBall, const std::vector<Ball>& balls, fl
     hasTarget_ = (hit >= 0);
     if (hasTarget_)
     {
+        targetBallNumber_ = balls[hit].getNumber();
         targetPos_ = balls[hit].getPosition();
         sf::Vector2f n = targetPos_ - ghostPosition_;
         float len = std::sqrt(n.x * n.x + n.y * n.y);
@@ -100,14 +121,74 @@ void AimGuide::draw(sf::RenderTarget& window) const
     float len = std::sqrt(v.x * v.x + v.y * v.y);
     const float availableLineLength = len - 2.f * radius_;
     float shortening = 0.f;
+    sf::Vector2f guideStart;
+    sf::Vector2f guideEnd;
     if (availableLineLength > 1.f)
     {
         sf::Vector2f u(v.x / len, v.y / len);
         shortening = std::min(AIM_LINE_SHORTENING, availableLineLength * 0.25f);
-        drawSolidLine(window, cuePos_ + u * radius_,
-                      ghostPosition_ - u * (radius_ + shortening),
-                      AIM_LINE_THICKNESS, sf::Color(255, 255, 255, 255));
+        guideStart = cuePos_ + u * radius_;
+        guideEnd = ghostPosition_ - u * (radius_ + shortening);
+        if (hasTarget_ && !targetValid_)
+        {
+            const sf::Vector2f targetOffset = targetPos_ - guideStart;
+            const float targetAlong = targetOffset.x * u.x + targetOffset.y * u.y;
+            const float targetDistanceSquared =
+                targetOffset.x * targetOffset.x + targetOffset.y * targetOffset.y;
+            float targetPerpendicularSquared =
+                targetDistanceSquared - targetAlong * targetAlong;
+            if (targetPerpendicularSquared < 0.f) targetPerpendicularSquared = 0.f;
+
+            float distanceBeforeTarget = targetAlong;
+            const float safeTargetRadius =
+                radius_ + AIM_INVALID_LINE_THICKNESS * 0.5f;
+            const float targetRadiusSquared = safeTargetRadius * safeTargetRadius;
+            if (targetPerpendicularSquared < targetRadiusSquared)
+                distanceBeforeTarget -=
+                    std::sqrt(targetRadiusSquared - targetPerpendicularSquared);
+            distanceBeforeTarget -= AIM_INVALID_TARGET_GAP;
+            if (distanceBeforeTarget < 0.f) distanceBeforeTarget = 0.f;
+
+            const float extendedLength =
+                (availableLineLength - shortening) * AIM_INVALID_LINE_LENGTH_SCALE;
+            guideEnd = guideStart + u * std::min(extendedLength, distanceBeforeTarget);
+            drawSolidLine(window, guideStart, guideEnd, AIM_INVALID_LINE_THICKNESS,
+                          sf::Color::White);
+        }
+        else
+            drawSolidLine(window, guideStart, guideEnd, AIM_LINE_THICKNESS, sf::Color::White);
     }
+
+    if (hasTarget_ && !targetValid_)
+    {
+        const float crossHalfSize = radius_ * 0.56f;
+        const sf::Color invalidColor(245, 45, 45);
+        const sf::Vector2f markerPos = ghostPosition_;
+        const float markerCircleRadius = radius_ * AIM_INVALID_MARKER_CIRCLE_RADIUS_SCALE;
+        sf::CircleShape markerCircle(markerCircleRadius, 40);
+        markerCircle.setOrigin(markerCircleRadius, markerCircleRadius);
+        markerCircle.setPosition(markerPos);
+        markerCircle.setFillColor(sf::Color::Transparent);
+        markerCircle.setOutlineThickness(AIM_INVALID_MARKER_CIRCLE_OUTLINE_THICKNESS);
+        markerCircle.setOutlineColor(sf::Color(10, 10, 10));
+        window.draw(markerCircle);
+        markerCircle.setOutlineThickness(AIM_INVALID_MARKER_CIRCLE_THICKNESS);
+        markerCircle.setOutlineColor(invalidColor);
+        window.draw(markerCircle);
+
+        drawOutlinedLine(window,
+                         markerPos + sf::Vector2f(-crossHalfSize, -crossHalfSize),
+                         markerPos + sf::Vector2f(crossHalfSize, crossHalfSize),
+                         AIM_INVALID_MARKER_THICKNESS,
+                         AIM_INVALID_MARKER_OUTLINE_THICKNESS, invalidColor);
+        drawOutlinedLine(window,
+                         markerPos + sf::Vector2f(-crossHalfSize, crossHalfSize),
+                         markerPos + sf::Vector2f(crossHalfSize, -crossHalfSize),
+                         AIM_INVALID_MARKER_THICKNESS,
+                         AIM_INVALID_MARKER_OUTLINE_THICKNESS, invalidColor);
+        return;
+    }
+
     const float mainGuideLength = std::max(0.f, availableLineLength - shortening);
 
     sf::CircleShape ghost(radius_, 40);

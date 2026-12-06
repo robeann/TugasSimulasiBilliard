@@ -448,10 +448,14 @@ void Game::update(float dt) {
     } else if (cue.isPulling()) {
         cue.cancelPull();
     } else if (physics.allBallsStopped(balls) && !cueBallMoving() &&
-               !balls[0].isPocketed()) {
+               !balls[0].isPocketed() && pocketAnimations.empty() &&
+               (!versus || !versus->hasShotInProgress())) {
         sf::Vector2f mouse = window.mapPixelToCoords(sf::Mouse::getPosition(window));
         cue.setAngle(mouse, balls[0].getPosition());
         aim.calculate(balls[0], balls, cue.getAngle());
+        if (versus)
+            aim.setTargetValid(aim.hasTarget() &&
+                               versus->isValidTargetBall(aim.getTargetBallNumber()));
     }
 }
 
@@ -517,7 +521,9 @@ void Game::render() {
             }
         }
         if (physics.allBallsStopped(balls) && !cueBallMoving() &&
-            (!versus || (!versus->hasBallInHand() && !versus->isGameOver()))) {
+            !balls[0].isPocketed() && pocketAnimations.empty() &&
+            (!versus || (!versus->hasBallInHand() && !versus->isGameOver() &&
+                         !versus->hasShotInProgress()))) {
             aim.draw(window);               // di atas bola agar arah bola target terlihat
             cue.draw(window, balls[0]);
         }

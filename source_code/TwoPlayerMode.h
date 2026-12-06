@@ -45,6 +45,7 @@ public:
     void onTurnEnd(const std::vector<Ball>& balls);
     TurnResult onTurnEndWithResult(const std::vector<Ball>& balls);
     bool checkFoul() const;
+    bool isValidTargetBall(int ballNumber) const;
     bool isGameOver() const { return gameOver_; }
 
     int getCurrentPlayerIndex() const { return turnManager_.getCurrentPlayer(); }
@@ -66,6 +67,7 @@ private:
     bool isGroupCleared(BallGroup group) const;
     bool isGroupClearedBeforeShot(BallGroup group) const;
     bool hasPocketed(int ballNumber) const;
+    bool isValidFirstContact(int ballNumber) const;
     void assignGroups(BallGroup activePlayerGroup);
     void finishShot();
 
