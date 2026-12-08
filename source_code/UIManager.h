@@ -27,7 +27,7 @@ public:
 
     void drawMenu(sf::RenderWindow& window, sf::Vector2f mousePos);
     // Latar layar bermain + label mode + petunjuk kontrol (meja, bola, stik digambar oleh Game).
-    void drawPlayBackground(sf::RenderWindow& window, bool versus);
+    void drawPlayBackground(sf::RenderWindow& window, bool versus, bool breakBallInHand);
     void drawPracticeStats(sf::RenderTarget& window, int pocketedCount,
                            int shotCount) const;
     // HUD menerima state mode sebagai data; aturan dan progres tidak dihitung ulang di UI.

@@ -2,6 +2,7 @@
 #include "Layout.h"
 #include "PracticeMode.h"
 #include "TwoPlayerMode.h"
+#include <algorithm>
 #include <limits>
 
 namespace {
@@ -16,6 +17,7 @@ Game::Game()
       aim(table.getBounds()),
       showPocketDebug(false),
       cueBallRespawnPending(false),
+      breakBallInHand(false),
       notifiedPocketedCount(0),
       practiceCueStartPosition(0.f, 0.f) {
     sf::ContextSettings settings;
@@ -39,6 +41,7 @@ Game::Game()
 void Game::startMatch() {
     ui.clearNotice();
     table.rackBalls(balls, BALL_RADIUS);
+    breakBallInHand = true;
     practiceCueStartPosition = balls[0].getPosition();
     cue.cancelPull();
     physics.resetPocketedBalls();
@@ -315,7 +318,12 @@ void Game::handleEvents() {
                 else if (action == MenuAction::Exit) window.close();
             } else {
                 TwoPlayerMode* versus = dynamic_cast<TwoPlayerMode*>(mode.get());
-                if (versus && versus->hasBallInHand()) {
+                if (breakBallInHand) {
+                    if (mouse.x <= table.getHeadSpot().x - balls[0].getRadius() &&
+                        isValidCuePosition(mouse))
+                        balls[0].setPosition(mouse);
+                    breakBallInHand = false;
+                } else if (versus && versus->hasBallInHand()) {
                     if (!hasPocketAnimation(0) && isValidCuePosition(mouse)) {
                         balls[0].setPosition(mouse);
                         balls[0].setVelocity(sf::Vector2f(0.f, 0.f));
@@ -351,6 +359,7 @@ void Game::handleEvents() {
                     }
                     const float shotPower = cue.getPower();
                     cue.shoot(balls[0]);
+                    breakBallInHand = false;
                     sound.play(SoundEffect::CueHit, 0.25f + 0.75f * shotPower);
                     // Hitung hanya setelah validasi daya dan eksekusi pukulan berhasil.
                     PracticeMode* practice = dynamic_cast<PracticeMode*>(mode.get());
@@ -375,6 +384,20 @@ void Game::update(float dt) {
     TwoPlayerMode* versus = dynamic_cast<TwoPlayerMode*>(mode.get());
     const bool placingBallInHand = versus && versus->hasBallInHand();
     if (!placingBallInHand) physics.update(balls, table, dt);
+
+    if (breakBallInHand)
+    {
+        const sf::Vector2f mouse = window.mapPixelToCoords(sf::Mouse::getPosition(window));
+        const sf::FloatRect bounds = table.getBounds();
+        const float radius = balls[0].getRadius();
+        const sf::Vector2f position(
+            std::max(bounds.left + radius,
+                     std::min(table.getHeadSpot().x - radius, mouse.x)),
+            std::max(bounds.top + radius,
+                     std::min(bounds.top + bounds.height - radius, mouse.y)));
+        if (isValidCuePosition(position)) balls[0].setPosition(position);
+        balls[0].setVelocity(sf::Vector2f(0.f, 0.f));
+    }
 
     if (versus)
         versus->recordFirstCueBallContact(physics.getFirstCueBallCollisionNumber());
@@ -482,7 +505,7 @@ void Game::render() {
             ui.drawMenu(window, window.mapPixelToCoords(sf::Mouse::getPosition(window)));
         }
     } else {
-        ui.drawPlayBackground(window, state == GameState::Versus);
+        ui.drawPlayBackground(window, state == GameState::Versus, breakBallInHand);
         const TwoPlayerMode* versus = dynamic_cast<const TwoPlayerMode*>(mode.get());
         if (versus) ui.drawVersusHud(window, *versus);
         const PracticeMode* practice = dynamic_cast<const PracticeMode*>(mode.get());
@@ -508,6 +531,17 @@ void Game::render() {
             animation.ball.drawAnimated(window, position, scale, alpha);
         }
         for (size_t i = 0; i < balls.size(); ++i) balls[i].draw(window);
+        if (breakBallInHand && !balls[0].isPocketed())
+        {
+            const float ringRadius = balls[0].getRadius() + 3.f;
+            sf::CircleShape ring(ringRadius);
+            ring.setOrigin(ringRadius, ringRadius);
+            ring.setPosition(balls[0].getPosition());
+            ring.setFillColor(sf::Color::Transparent);
+            ring.setOutlineThickness(1.f);
+            ring.setOutlineColor(sf::Color(255, 255, 255, 105));
+            window.draw(ring);
+        }
         if (showPocketDebug) {
             for (int i = 0; i < table.getPocketCount(); ++i) {
                 const Pocket& pocket = table.getPocket(i);
