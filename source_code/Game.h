@@ -67,6 +67,7 @@ private:
     std::vector<bool> pocketAnimationStarted;
     std::vector<PocketAnimation> pocketAnimations;
     bool cueBallRespawnPending;
+    bool breakBallInHand;
     size_t notifiedPocketedCount;
     // Titik awal putih disimpan agar Practice dapat mengembalikannya setelah scratch.
     sf::Vector2f practiceCueStartPosition;

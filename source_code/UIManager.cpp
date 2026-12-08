@@ -236,13 +236,15 @@ void UIManager::drawMenu(sf::RenderWindow& window, sf::Vector2f mousePos) {
              GameLayout::WINDOW_CENTER_X, 555.f, sf::Color(170, 193, 185));
 }
 
-void UIManager::drawPlayBackground(sf::RenderWindow& window, bool versus) {
+void UIManager::drawPlayBackground(sf::RenderWindow& window, bool versus,
+                                   bool breakBallInHand) {
     window.draw(background);
     if (!versus)
         drawText(window, "MODE PRACTICE", 20, GameLayout::WINDOW_CENTER_X,
                  56.5f, sf::Color(235, 205, 122));
-    drawText(window,
-             "Mouse: bidik | Tahan+seret: tarik | Lepas: pukul | Klik kanan/Esc: batal | F1: kantong | R: reset | M: mute",
+    drawText(window, std::string(
+                 "Mouse: bidik | Tahan+seret: tarik | Lepas: pukul | Klik kanan/Esc: batal | F1: kantong | R: reset | M: mute") +
+                 (breakBallInHand ? " | Seret bola putih untuk menempatkan" : ""),
              14, GameLayout::WINDOW_CENTER_X, versus ? 615.f : 632.f,
              sf::Color(190, 211, 205));
 }
