@@ -95,7 +95,7 @@ void AimGuide::calculate(const Ball& cueBall, const std::vector<Ball>& balls, fl
 
         const float incomingAlongNormal = d.x * n.x + d.y * n.y;
         const float collisionImpulseFactor =
-            (1.f + PhysicsConfig::DEFAULT_RESTITUTION) * 0.5f;
+            (1.f + PhysicsConfig::BALL_RESTITUTION) * 0.5f;
         cueReboundDirection_ = d - n * (incomingAlongNormal * collisionImpulseFactor);
         const float reboundLength = std::sqrt(
             cueReboundDirection_.x * cueReboundDirection_.x +

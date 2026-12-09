@@ -39,6 +39,11 @@ public:
     void run();
 
 private:
+    enum class CueBallPlacementState {
+        Idle,
+        Dragging
+    };
+
     void handleEvents();
     void update(float dt);
     void render();
@@ -46,7 +51,15 @@ private:
     void startMatch();
     void showFoulNotice(const TwoPlayerMode& versus, const TurnResult& result);
     bool cueBallMoving() const;
-    sf::Vector2f findOpenCueBallPosition() const;
+    bool isBallInHandReady() const;
+    bool isCueBallHit(const sf::Vector2f& position) const;
+    void beginCueBallDrag(const sf::Vector2f& mousePosition);
+    void updateCueBallDrag(const sf::Vector2f& mousePosition);
+    void endCueBallDrag(const sf::Vector2f& mousePosition);
+    void cancelCueBallDrag();
+    void prepareBallInHand();
+    void resetBallInHandPlacement();
+    sf::Vector2f findOpenCueBallPosition(const sf::Vector2f& origin) const;
     bool isValidCuePosition(const sf::Vector2f& position) const;
     void startPocketAnimations();
     void updatePocketAnimations(float dt);
@@ -67,10 +80,11 @@ private:
     std::vector<bool> pocketAnimationStarted;
     std::vector<PocketAnimation> pocketAnimations;
     bool cueBallRespawnPending;
-    bool breakBallInHand;
+    CueBallPlacementState cueBallPlacementState;
+    sf::Vector2f lastValidCueBallPosition;
+    sf::Vector2f cueBallDragOffset;
+    bool ballInHandPositionInitialized;
     size_t notifiedPocketedCount;
-    // Titik awal putih disimpan agar Practice dapat mengembalikannya setelah scratch.
-    sf::Vector2f practiceCueStartPosition;
 };
 
 #endif

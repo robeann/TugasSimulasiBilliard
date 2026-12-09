@@ -37,8 +37,7 @@ public:
     void beginShot();
     void recordFirstCueBallContact(int ballNumber);
     bool hasShotInProgress() const { return shotInProgress_; }
-    bool hasBallInHand() const { return ballInHand_; }
-    void confirmBallInHand() { ballInHand_ = false; }
+    bool isBreakShot() const { return breakShot_; }
     bool updateTurnTimer(float dt);
 
     void onBallPocketed(const Ball& ball);
@@ -77,7 +76,6 @@ private:
     bool shotInProgress_;
     bool foul_;
     bool cueBallPocketed_;
-    bool ballInHand_;
     bool lastShotWasFoul_;
     int firstContactBallNumber_;
     int winnerIndex_;

@@ -5,23 +5,17 @@
 #include <SFML/Graphics.hpp>
 #include "Ball.h"
 #include "Table.h"
+#include "PhysicsConfig.h"
 
 class SoundManager;
 
-namespace PhysicsConfig {
-    const float DEFAULT_FRICTION = 0.5f;
-    const float DEFAULT_RESTITUTION = 0.96f;
-    const float DEFAULT_STOP_THRESHOLD = 4.0f;
-    const int   DEFAULT_SUBSTEPS = 8;
-    const float MAX_STEP_DT = 1.0f / 30.0f;
-}
-
 class PhysicsEngine {
 public:
-    PhysicsEngine(float friction = PhysicsConfig::DEFAULT_FRICTION,
-                  float restitution = PhysicsConfig::DEFAULT_RESTITUTION,
-                  float stopThreshold = PhysicsConfig::DEFAULT_STOP_THRESHOLD,
-                  int subSteps = PhysicsConfig::DEFAULT_SUBSTEPS);
+    PhysicsEngine(float friction = PhysicsConfig::FRICTION,
+                  float ballRestitution = PhysicsConfig::BALL_RESTITUTION,
+                  float stopThreshold = PhysicsConfig::STOP_SPEED,
+                  int subSteps = PhysicsConfig::MIN_SUBSTEPS,
+                  float wallRestitution = PhysicsConfig::WALL_RESTITUTION);
 
     void update(std::vector<Ball>& balls, const Table& table, float dt);
     bool allBallsStopped(const std::vector<Ball>& balls) const;
@@ -40,6 +34,7 @@ private:
 
     float friction_;
     float restitution_;
+    float wallRestitution_;
     float stopThreshold_;
     int   subSteps_;
     std::vector<int> pocketedBallNumbers_;
