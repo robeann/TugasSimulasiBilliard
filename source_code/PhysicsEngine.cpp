@@ -4,21 +4,20 @@
 #include <cmath>
 
 namespace {
-    const float LOUD_IMPACT_SPEED = 1200.f;
-    const float MIN_AUDIBLE_SPEED = 25.f;
-
     float impactVolume(float speed)
     {
-        const float volume = speed / LOUD_IMPACT_SPEED;
+        const float volume = speed / PhysicsConfig::LOUD_IMPACT_SPEED;
         return volume > 1.f ? 1.f : volume;
     }
 }
 
 PhysicsEngine::PhysicsEngine(float friction,
-                             float restitution,
+                             float ballRestitution,
                              float stopThreshold,
-                             int subSteps)
-    : friction_(friction), restitution_(restitution), stopThreshold_(stopThreshold),
+                             int subSteps,
+                             float wallRestitution)
+    : friction_(friction), restitution_(ballRestitution),
+      wallRestitution_(wallRestitution), stopThreshold_(stopThreshold),
       subSteps_(subSteps > 0 ? subSteps : 1), firstCueBallCollisionNumber_(-1),
       soundManager_(nullptr)
 {
@@ -30,10 +29,26 @@ void PhysicsEngine::update(std::vector<Ball>& balls, const Table& table, float d
 
     if (dt <= 0.f) return;
 
-    const float cappedDt = (dt > PhysicsConfig::MAX_STEP_DT) ? PhysicsConfig::MAX_STEP_DT : dt;
-    const float subDt = cappedDt / static_cast<float>(subSteps_);
+    float maxSpeed = 0.f;
+    for (size_t i = 0; i < balls.size(); ++i)
+    {
+        if (balls[i].isPocketed()) continue;
+        const sf::Vector2f velocity = balls[i].getVelocity();
+        const float speed = std::sqrt(velocity.x * velocity.x +
+                                      velocity.y * velocity.y);
+        if (speed > maxSpeed) maxSpeed = speed;
+    }
 
-    for (int step = 0; step < subSteps_; ++step)
+    int stepCount = subSteps_;
+    const int timeSteps = static_cast<int>(
+        std::ceil(dt / PhysicsConfig::MAX_SUBSTEP_TIME));
+    const int distanceSteps = static_cast<int>(
+        std::ceil(maxSpeed * dt / PhysicsConfig::MAX_SUBSTEP_DISTANCE));
+    if (timeSteps > stepCount) stepCount = timeSteps;
+    if (distanceSteps > stepCount) stepCount = distanceSteps;
+    const float subDt = dt / static_cast<float>(stepCount);
+
+    for (int step = 0; step < stepCount; ++step)
     {
         for (size_t i = 0; i < balls.size(); ++i)
         {
@@ -65,7 +80,9 @@ void PhysicsEngine::capturePocketedBalls(std::vector<Ball>& balls, const Table& 
             ball.setPocketed(true);
             ball.setVelocity(sf::Vector2f(0.f, 0.f));
             pocketedBallNumbers_.push_back(ball.getNumber());
-            if (soundManager_) soundManager_->play(SoundEffect::Pocket, 0.9f);
+            if (soundManager_)
+                soundManager_->play(SoundEffect::Pocket,
+                                    PhysicsConfig::POCKET_SOUND_VOLUME);
             break;
         }
     }
@@ -155,7 +172,7 @@ void PhysicsEngine::resolveWallCollisions(Ball& ball, const Table& table) const
         position.x = bounds.left + radius;
         if (velocity.x < 0.f) {
             wallImpactSpeed = std::max(wallImpactSpeed, -velocity.x);
-            velocity.x = -velocity.x * restitution_;
+            velocity.x = -velocity.x * wallRestitution_;
         }
     }
     else if (position.x + radius > bounds.left + bounds.width && !isPocketMouth(ball, table, 1))
@@ -163,7 +180,7 @@ void PhysicsEngine::resolveWallCollisions(Ball& ball, const Table& table) const
         position.x = bounds.left + bounds.width - radius;
         if (velocity.x > 0.f) {
             wallImpactSpeed = std::max(wallImpactSpeed, velocity.x);
-            velocity.x = -velocity.x * restitution_;
+            velocity.x = -velocity.x * wallRestitution_;
         }
     }
 
@@ -172,7 +189,7 @@ void PhysicsEngine::resolveWallCollisions(Ball& ball, const Table& table) const
         position.y = bounds.top + radius;
         if (velocity.y < 0.f) {
             wallImpactSpeed = std::max(wallImpactSpeed, -velocity.y);
-            velocity.y = -velocity.y * restitution_;
+            velocity.y = -velocity.y * wallRestitution_;
         }
     }
     else if (position.y + radius > bounds.top + bounds.height && !isPocketMouth(ball, table, 3))
@@ -180,15 +197,17 @@ void PhysicsEngine::resolveWallCollisions(Ball& ball, const Table& table) const
         position.y = bounds.top + bounds.height - radius;
         if (velocity.y > 0.f) {
             wallImpactSpeed = std::max(wallImpactSpeed, velocity.y);
-            velocity.y = -velocity.y * restitution_;
+            velocity.y = -velocity.y * wallRestitution_;
         }
     }
 
     ball.setPosition(position);
     ball.setVelocity(velocity);
 
-    if (soundManager_ && wallImpactSpeed > MIN_AUDIBLE_SPEED)
-        soundManager_->play(SoundEffect::CushionHit, impactVolume(wallImpactSpeed) * 0.8f);
+    if (soundManager_ && wallImpactSpeed > PhysicsConfig::MIN_AUDIBLE_SPEED)
+        soundManager_->play(SoundEffect::CushionHit,
+                            impactVolume(wallImpactSpeed) *
+                                PhysicsConfig::CUSHION_SOUND_VOLUME);
 }
 
 void PhysicsEngine::resolveBallCollisions(std::vector<Ball>& balls)
@@ -244,7 +263,7 @@ void PhysicsEngine::resolveBallCollisions(std::vector<Ball>& balls)
             const float vn = (va.x - vb.x) * normal.x + (va.y - vb.y) * normal.y;
             if (vn <= 0.f) continue;
 
-            if (soundManager_ && vn > MIN_AUDIBLE_SPEED)
+            if (soundManager_ && vn > PhysicsConfig::MIN_AUDIBLE_SPEED)
                 soundManager_->play(SoundEffect::BallCollision, impactVolume(vn));
 
             const float impulse = (1.f + restitution_) * vn / 2.f;
