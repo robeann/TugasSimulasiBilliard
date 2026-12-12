@@ -4,6 +4,7 @@
 #include <SFML/Graphics.hpp>
 #include <vector>
 #include "Ball.h"
+#include "PhysicsConfig.h"
 
 class Cue
 {
@@ -26,7 +27,7 @@ public:
     bool isPulling() const { return isPulling_; }
     static float maxPull() { return 150.f; }
     static float minShotPower() { return 0.03f; }
-    static float maxSpeed() { return 1700.f; }  // kecepatan bola (px/detik) pada power 1
+    static float maxSpeed() { return PhysicsConfig::MAX_CUE_SPEED; }
 
 private:
     float widthAt(float x) const;

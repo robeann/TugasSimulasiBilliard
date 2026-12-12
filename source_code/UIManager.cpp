@@ -237,14 +237,14 @@ void UIManager::drawMenu(sf::RenderWindow& window, sf::Vector2f mousePos) {
 }
 
 void UIManager::drawPlayBackground(sf::RenderWindow& window, bool versus,
-                                   bool breakBallInHand) {
+                                   bool ballInHand) {
     window.draw(background);
     if (!versus)
         drawText(window, "MODE PRACTICE", 20, GameLayout::WINDOW_CENTER_X,
                  56.5f, sf::Color(235, 205, 122));
     drawText(window, std::string(
                  "Mouse: bidik | Tahan+seret: tarik | Lepas: pukul | Klik kanan/Esc: batal | F1: kantong | R: reset | M: mute") +
-                 (breakBallInHand ? " | Seret bola putih untuk menempatkan" : ""),
+                 (ballInHand ? " | Seret bola putih untuk menempatkan" : ""),
              14, GameLayout::WINDOW_CENTER_X, versus ? 615.f : 632.f,
              sf::Color(190, 211, 205));
 }
@@ -262,12 +262,12 @@ void UIManager::drawPracticeStats(sf::RenderTarget& window, int pocketedCount,
 }
 
 void UIManager::drawBallInHandHint(sf::RenderTarget& window) const {
-    sf::Text text("BALL IN HAND: klik posisi valid", font, 9);
+    sf::Text text("BALL IN HAND: seret, bidik, lalu pukul untuk mengunci", font, 9);
     text.setFillColor(sf::Color(235, 205, 122));
     sf::FloatRect bounds = text.getLocalBounds();
     text.setOrigin(bounds.left + bounds.width / 2.f,
                    bounds.top + bounds.height / 2.f);
-    text.setPosition(GameLayout::WINDOW_CENTER_X, 83.f);
+    text.setPosition(GameLayout::WINDOW_CENTER_X, 104.f);
     window.draw(text);
 }
 
@@ -293,7 +293,7 @@ void UIManager::drawVersusHud(sf::RenderWindow& window, const TwoPlayerMode& mod
              CENTER_TIMER_FONT_SIZE, GameLayout::WINDOW_CENTER_X,
              PLAYER_PANEL_Y + CENTER_TIMER_Y_OFFSET, timerColor);
     if (mode.hasBallInHand()) {
-        drawText(window, "BALL IN HAND: klik posisi valid",
+        drawText(window, "BIH: SERET / BIDIK / PUKUL",
                  CENTER_STATUS_FONT_SIZE, GameLayout::WINDOW_CENTER_X,
                  PLAYER_PANEL_Y + CENTER_STATUS_Y_OFFSET,
                  CENTER_MODE_COLOR);

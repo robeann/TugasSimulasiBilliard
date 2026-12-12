@@ -17,16 +17,17 @@ Game::Game()
       aim(table.getBounds()),
       showPocketDebug(false),
       cueBallRespawnPending(false),
-      breakBallInHand(false),
-      notifiedPocketedCount(0),
-      practiceCueStartPosition(0.f, 0.f) {
+      cueBallPlacementState(CueBallPlacementState::Idle),
+      lastValidCueBallPosition(0.f, 0.f),
+      cueBallDragOffset(0.f, 0.f),
+      ballInHandPositionInitialized(false),
+      notifiedPocketedCount(0) {
     sf::ContextSettings settings;
     settings.antialiasingLevel = 8;
     window.create(sf::VideoMode(GameLayout::WINDOW_WIDTH, GameLayout::WINDOW_HEIGHT),
                   "SimulasiBilliard",
                   sf::Style::Titlebar | sf::Style::Close, settings);
     window.setFramerateLimit(60);
-    window.setMouseCursorVisible(true);
 
     if (!ui.load()) {
         window.close();
@@ -41,9 +42,8 @@ Game::Game()
 void Game::startMatch() {
     ui.clearNotice();
     table.rackBalls(balls, BALL_RADIUS);
-    breakBallInHand = true;
-    practiceCueStartPosition = balls[0].getPosition();
     cue.cancelPull();
+    resetBallInHandPlacement();
     physics.resetPocketedBalls();
     pocketAnimationStarted.assign(balls.size(), false);
     pocketAnimations.clear();
@@ -58,6 +58,7 @@ void Game::startMatch() {
 void Game::showFoulNotice(const TwoPlayerMode& versus, const TurnResult& result)
 {
     if (result.foul == FoulType::None) return;
+    cue.cancelPull();
 
     std::string reason;
     switch (result.foul)
@@ -96,12 +97,96 @@ bool Game::cueBallMoving() const {
     return balls[0].isMoving();
 }
 
-sf::Vector2f Game::findOpenCueBallPosition() const
+bool Game::isBallInHandReady() const
+{
+    return mode && mode->hasBallInHand() && !mode->isGameOver() &&
+           state != GameState::Menu && state != GameState::Result &&
+           state != GameState::PracticeResult &&
+           !cueBallRespawnPending && !balls.empty() &&
+           !balls[0].isPocketed() && physics.allBallsStopped(balls) &&
+           pocketAnimations.empty();
+}
+
+bool Game::isCueBallHit(const sf::Vector2f& position) const
+{
+    if (balls.empty() || balls[0].isPocketed()) return false;
+    const sf::Vector2f delta = position - balls[0].getPosition();
+    const float hitRadius = balls[0].getRadius() + 2.f;
+    return delta.x * delta.x + delta.y * delta.y <= hitRadius * hitRadius;
+}
+
+void Game::beginCueBallDrag(const sf::Vector2f& mousePosition)
+{
+    if (!isBallInHandReady() || cue.isPulling() || cue.getPower() > 0.f) return;
+
+    cue.cancelPull();
+    cueBallDragOffset = balls[0].getPosition() - mousePosition;
+    cueBallPlacementState = CueBallPlacementState::Dragging;
+    balls[0].setVelocity(sf::Vector2f(0.f, 0.f));
+}
+
+void Game::updateCueBallDrag(const sf::Vector2f& mousePosition)
+{
+    if (cueBallPlacementState != CueBallPlacementState::Dragging) return;
+
+    balls[0].setPosition(mousePosition + cueBallDragOffset);
+    balls[0].setVelocity(sf::Vector2f(0.f, 0.f));
+    balls[0].setPocketed(false);
+}
+
+void Game::endCueBallDrag(const sf::Vector2f& mousePosition)
+{
+    updateCueBallDrag(mousePosition);
+    if (isValidCuePosition(balls[0].getPosition())) {
+        lastValidCueBallPosition = balls[0].getPosition();
+    } else {
+        balls[0].setPosition(lastValidCueBallPosition);
+    }
+    cueBallPlacementState = CueBallPlacementState::Idle;
+    cueBallDragOffset = sf::Vector2f(0.f, 0.f);
+}
+
+void Game::cancelCueBallDrag()
+{
+    if (cueBallPlacementState != CueBallPlacementState::Dragging) return;
+
+    balls[0].setPosition(lastValidCueBallPosition);
+    balls[0].setVelocity(sf::Vector2f(0.f, 0.f));
+    cueBallPlacementState = CueBallPlacementState::Idle;
+    cueBallDragOffset = sf::Vector2f(0.f, 0.f);
+}
+
+void Game::prepareBallInHand()
+{
+    if (!mode || !mode->hasBallInHand() || mode->isGameOver()) {
+        resetBallInHandPlacement();
+        return;
+    }
+    if (!isBallInHandReady() || ballInHandPositionInitialized) return;
+
+    const sf::Vector2f origin = balls[0].getPosition();
+    if (!isValidCuePosition(origin))
+        balls[0].setPosition(findOpenCueBallPosition(origin));
+    balls[0].setVelocity(sf::Vector2f(0.f, 0.f));
+    balls[0].setPocketed(false);
+    lastValidCueBallPosition = balls[0].getPosition();
+    ballInHandPositionInitialized = true;
+    cue.cancelPull();
+}
+
+void Game::resetBallInHandPlacement()
+{
+    cueBallPlacementState = CueBallPlacementState::Idle;
+    cueBallDragOffset = sf::Vector2f(0.f, 0.f);
+    ballInHandPositionInitialized = false;
+}
+
+sf::Vector2f Game::findOpenCueBallPosition(const sf::Vector2f& origin) const
 {
     const sf::FloatRect bounds = table.getBounds();
     const float radius = balls[0].getRadius();
     const float spacing = radius / 2.f;
-    sf::Vector2f bestPosition = practiceCueStartPosition;
+    sf::Vector2f bestPosition = origin;
     float bestDistanceSquared = std::numeric_limits<float>::max();
 
     // Kandidat harus berada di kain meja, jauh dari kantong dan bola lain.
@@ -132,9 +217,10 @@ sf::Vector2f Game::findOpenCueBallPosition() const
     };
 
     const auto considerPosition = [this, &isPositionAvailable, &bestPosition,
-                                   &bestDistanceSquared](const sf::Vector2f& candidate) {
+                                   &bestDistanceSquared, &origin](
+                                      const sf::Vector2f& candidate) {
         if (!isPositionAvailable(candidate)) return;
-        const sf::Vector2f delta = candidate - practiceCueStartPosition;
+        const sf::Vector2f delta = candidate - origin;
         const float distanceSquared = delta.x * delta.x + delta.y * delta.y;
         if (distanceSquared < bestDistanceSquared)
         {
@@ -144,7 +230,7 @@ sf::Vector2f Game::findOpenCueBallPosition() const
     };
 
     // Periksa seluruh area lalu pilih titik valid dengan jarak terkecil dari titik awal.
-    considerPosition(practiceCueStartPosition);
+    considerPosition(origin);
     for (float y = bounds.top + radius; y <= bounds.top + bounds.height - radius; y += spacing)
         for (float x = bounds.left + radius; x <= bounds.left + bounds.width - radius; x += spacing)
             considerPosition(sf::Vector2f(x, y));
@@ -156,6 +242,14 @@ bool Game::isValidCuePosition(const sf::Vector2f& position) const
 {
     // Dipakai saat menaruh cue ball dengan ball in hand agar tidak keluar meja atau menimpa bola/kantong.
     if (balls.empty()) return false;
+    const TwoPlayerMode* versus = dynamic_cast<const TwoPlayerMode*>(mode.get());
+    const bool restrictedBallInHand = mode && mode->hasBallInHand() &&
+        (state == GameState::Practice ||
+         (versus && versus->isBreakShot()));
+    if (restrictedBallInHand &&
+        position.x > table.getHeadSpot().x)
+        return false;
+
     const sf::FloatRect bounds = table.getBounds();
     const float radius = balls[0].getRadius();
     if (position.x < bounds.left + radius ||
@@ -235,8 +329,7 @@ bool Game::hasPocketAnimation(int ballNumber) const
 void Game::run() {
     sf::Clock clock;
     while (window.isOpen()) {
-        float dt = clock.restart().asSeconds();
-        if (dt > 0.05f) dt = 0.05f;
+        const float dt = clock.restart().asSeconds();
         handleEvents();
         update(dt);
         render();
@@ -251,15 +344,32 @@ void Game::handleEvents() {
             continue;
         }
 
+        if (event.type == sf::Event::LostFocus ||
+            event.type == sf::Event::MouseLeft) {
+            cancelCueBallDrag();
+            continue;
+        }
+
         if (event.type == sf::Event::KeyPressed &&
             event.key.code == sf::Keyboard::Escape) {
-            if (state == GameState::Menu) window.close();
-            else if (state == GameState::Practice) {
+            if (cue.isPulling() ||
+                cueBallPlacementState == CueBallPlacementState::Dragging) {
+                cancelCueBallDrag();
+                cue.cancelPull();
+                ui.clearNotice();
+                continue;
+            } else if (state == GameState::Menu) {
+                window.close();
+            } else if (state == GameState::Practice) {
                 cue.cancelPull();
                 state = GameState::Menu;
+                resetBallInHandPlacement();
                 mode.reset();
-            } else if (cue.isPulling()) cue.cancelPull();
-            else { state = GameState::Menu; mode.reset(); }
+            } else {
+                state = GameState::Menu;
+                resetBallInHandPlacement();
+                mode.reset();
+            }
             ui.clearNotice();
             continue;
         }
@@ -290,6 +400,7 @@ void Game::handleEvents() {
                     startMatch();
                     state = GameState::Versus;
                 } else if (action == ResultAction::MainMenu) {
+                    resetBallInHandPlacement();
                     mode.reset();
                     state = GameState::Menu;
                 }
@@ -300,6 +411,7 @@ void Game::handleEvents() {
                     state = GameState::Practice;
                 } else if (action == ResultAction::MainMenu) {
                     cue.cancelPull();
+                    resetBallInHandPlacement();
                     mode.reset();
                     state = GameState::Menu;
                 }
@@ -317,19 +429,11 @@ void Game::handleEvents() {
                 }
                 else if (action == MenuAction::Exit) window.close();
             } else {
-                TwoPlayerMode* versus = dynamic_cast<TwoPlayerMode*>(mode.get());
-                if (breakBallInHand) {
-                    if (mouse.x <= table.getHeadSpot().x - balls[0].getRadius() &&
-                        isValidCuePosition(mouse))
-                        balls[0].setPosition(mouse);
-                    breakBallInHand = false;
-                } else if (versus && versus->hasBallInHand()) {
-                    if (!hasPocketAnimation(0) && isValidCuePosition(mouse)) {
-                        balls[0].setPosition(mouse);
-                        balls[0].setVelocity(sf::Vector2f(0.f, 0.f));
-                        balls[0].setPocketed(false);
-                        versus->confirmBallInHand();
-                    }
+                if (cue.isPulling() || cue.getPower() > 0.f) continue;
+                prepareBallInHand();
+                if (isBallInHandReady() && !cue.isPulling() &&
+                    cue.getPower() == 0.f && isCueBallHit(mouse)) {
+                    beginCueBallDrag(mouse);
                 } else if ((!mode || !mode->isGameOver()) &&
                            physics.allBallsStopped(balls) && !cueBallMoving() &&
                            !balls[0].isPocketed()) {
@@ -340,26 +444,38 @@ void Game::handleEvents() {
         }
 
         if (event.type == sf::Event::MouseButtonPressed &&
-            event.mouseButton.button == sf::Mouse::Right && cue.isPulling()) {
+            event.mouseButton.button == sf::Mouse::Right) {
+            cancelCueBallDrag();
             cue.cancelPull();
         }
 
         if (event.type == sf::Event::MouseButtonReleased &&
-            event.mouseButton.button == sf::Mouse::Left && cue.isPulling()) {
+            event.mouseButton.button == sf::Mouse::Left) {
+            if (cueBallPlacementState == CueBallPlacementState::Dragging) {
+                const sf::Vector2f mouse = window.mapPixelToCoords(
+                    sf::Vector2i(event.mouseButton.x, event.mouseButton.y));
+                endCueBallDrag(mouse);
+                continue;
+            }
+            if (!cue.isPulling()) continue;
+
+            sf::Vector2f mouse = window.mapPixelToCoords(
+                sf::Vector2i(event.mouseButton.x, event.mouseButton.y));
             TwoPlayerMode* versus = dynamic_cast<TwoPlayerMode*>(mode.get());
             if (state != GameState::Menu && (!mode || !mode->isGameOver()) &&
-                (!versus || !versus->hasBallInHand()) && physics.allBallsStopped(balls)) {
-                sf::Vector2f mouse = window.mapPixelToCoords(
-                    sf::Vector2i(event.mouseButton.x, event.mouseButton.y));
+                physics.allBallsStopped(balls)) {
                 cue.updatePull(mouse);
                 if (cue.getPower() > Cue::minShotPower()) {
+                    const float shotPower = cue.getPower();
+                    if (mode && mode->hasBallInHand()) {
+                        mode->confirmBallInHand();
+                        resetBallInHandPlacement();
+                    }
                     if (versus) {
                         physics.resetShotEvents();
                         versus->beginShot();
                     }
-                    const float shotPower = cue.getPower();
                     cue.shoot(balls[0]);
-                    breakBallInHand = false;
                     sound.play(SoundEffect::CueHit, 0.25f + 0.75f * shotPower);
                     // Hitung hanya setelah validasi daya dan eksekusi pukulan berhasil.
                     PracticeMode* practice = dynamic_cast<PracticeMode*>(mode.get());
@@ -376,28 +492,16 @@ void Game::handleEvents() {
 void Game::update(float dt) {
     const bool noticeWasActive = ui.isNoticeActive();
     ui.update(dt);
-    if (noticeWasActive) return;
+    if (noticeWasActive) {
+        if (ui.isNoticeActive()) return;
+        dt = 0.f;
+    }
 
     if (state == GameState::Menu || state == GameState::Result ||
         state == GameState::PracticeResult) return;
 
     TwoPlayerMode* versus = dynamic_cast<TwoPlayerMode*>(mode.get());
-    const bool placingBallInHand = versus && versus->hasBallInHand();
-    if (!placingBallInHand) physics.update(balls, table, dt);
-
-    if (breakBallInHand)
-    {
-        const sf::Vector2f mouse = window.mapPixelToCoords(sf::Mouse::getPosition(window));
-        const sf::FloatRect bounds = table.getBounds();
-        const float radius = balls[0].getRadius();
-        const sf::Vector2f position(
-            std::max(bounds.left + radius,
-                     std::min(table.getHeadSpot().x - radius, mouse.x)),
-            std::max(bounds.top + radius,
-                     std::min(bounds.top + bounds.height - radius, mouse.y)));
-        if (isValidCuePosition(position)) balls[0].setPosition(position);
-        balls[0].setVelocity(sf::Vector2f(0.f, 0.f));
-    }
+    if (!isBallInHandReady()) physics.update(balls, table, dt);
 
     if (versus)
         versus->recordFirstCueBallContact(physics.getFirstCueBallCollisionNumber());
@@ -414,9 +518,9 @@ void Game::update(float dt) {
 
     if (cueBallRespawnPending && !hasPocketAnimation(0) &&
         physics.allBallsStopped(balls)) {
-        // Practice kembali ke titik awal (atau ruang terdekat); 1v1 memakai titik ball-in-hand.
+        const sf::Vector2f origin = balls[0].getPosition();
         const sf::Vector2f cuePosition = state == GameState::Practice
-            ? findOpenCueBallPosition() : table.getHeadSpot();
+            ? findOpenCueBallPosition(origin) : table.getHeadSpot();
         balls[0].setPosition(cuePosition);
         balls[0].setVelocity(sf::Vector2f(0.f, 0.f));
         balls[0].setPocketed(false);
@@ -430,15 +534,11 @@ void Game::update(float dt) {
         pocketAnimations.empty()) {
         cue.cancelPull();
         state = GameState::PracticeResult;
+        resetBallInHandPlacement();
         return;
     }
 
-    if (versus && versus->hasBallInHand() && !hasPocketAnimation(0)) {
-        const sf::Vector2f mouse = window.mapPixelToCoords(sf::Mouse::getPosition(window));
-        balls[0].setPosition(mouse);
-        balls[0].setVelocity(sf::Vector2f(0.f, 0.f));
-        balls[0].setPocketed(false);
-    }
+    prepareBallInHand();
 
     if (versus && versus->hasShotInProgress() && physics.allBallsStopped(balls) &&
         pocketAnimations.empty()) {
@@ -448,22 +548,32 @@ void Game::update(float dt) {
             showFoulNotice(*versus, turnResult);
         if (turnResult.gameOver) {
             cue.cancelPull();
+            cancelCueBallDrag();
+            resetBallInHandPlacement();
             state = GameState::Result;
             return;
         }
+        prepareBallInHand();
         if (turnResult.foul != FoulType::None) return;
     }
 
     if (versus && !versus->isGameOver() && !versus->hasShotInProgress() &&
         physics.allBallsStopped(balls) && pocketAnimations.empty() &&
         versus->updateTurnTimer(dt)) {
+        cancelCueBallDrag();
         cue.cancelPull();
         const TurnResult turnResult = versus->onTimeUp();
         showFoulNotice(*versus, turnResult);
+        prepareBallInHand();
         return;
     }
 
-    if (versus && versus->hasBallInHand()) return;
+    if (cueBallPlacementState == CueBallPlacementState::Dragging) {
+        const sf::Vector2f mouse =
+            window.mapPixelToCoords(sf::Mouse::getPosition(window));
+        updateCueBallDrag(mouse);
+        return;
+    }
 
     if (cue.isPulling() && physics.allBallsStopped(balls)) {
         sf::Vector2f mouse = window.mapPixelToCoords(sf::Mouse::getPosition(window));
@@ -505,12 +615,15 @@ void Game::render() {
             ui.drawMenu(window, window.mapPixelToCoords(sf::Mouse::getPosition(window)));
         }
     } else {
-        ui.drawPlayBackground(window, state == GameState::Versus, breakBallInHand);
+        ui.drawPlayBackground(window, state == GameState::Versus,
+                              mode && mode->hasBallInHand());
         const TwoPlayerMode* versus = dynamic_cast<const TwoPlayerMode*>(mode.get());
         if (versus) ui.drawVersusHud(window, *versus);
         const PracticeMode* practice = dynamic_cast<const PracticeMode*>(mode.get());
         if (practice) ui.drawPracticeStats(window, practice->getPocketedCount(),
                                            practice->getShotCount());
+        if (state == GameState::Practice && mode && mode->hasBallInHand())
+            ui.drawBallInHandHint(window);
         const int powerBarPlayer = versus ? versus->getCurrentPlayerIndex() : 0;
         ui.drawPowerBar(window, cue.getPower(), powerBarPlayer, cue.isPulling());
         table.draw(window);
@@ -531,7 +644,9 @@ void Game::render() {
             animation.ball.drawAnimated(window, position, scale, alpha);
         }
         for (size_t i = 0; i < balls.size(); ++i) balls[i].draw(window);
-        if (breakBallInHand && !balls[0].isPocketed())
+        const bool showingPlacementRing =
+            mode && mode->hasBallInHand() && ballInHandPositionInitialized;
+        if (showingPlacementRing && !balls[0].isPocketed())
         {
             const float ringRadius = balls[0].getRadius() + 3.f;
             sf::CircleShape ring(ringRadius);
@@ -539,7 +654,12 @@ void Game::render() {
             ring.setPosition(balls[0].getPosition());
             ring.setFillColor(sf::Color::Transparent);
             ring.setOutlineThickness(1.f);
-            ring.setOutlineColor(sf::Color(255, 255, 255, 105));
+            const bool invalidDrag =
+                cueBallPlacementState == CueBallPlacementState::Dragging &&
+                !isValidCuePosition(balls[0].getPosition());
+            ring.setOutlineColor(invalidDrag
+                ? sf::Color(240, 65, 55, 190)
+                : sf::Color(255, 255, 255, 105));
             window.draw(ring);
         }
         if (showPocketDebug) {
@@ -554,9 +674,11 @@ void Game::render() {
                 window.draw(capture);
             }
         }
-        if (physics.allBallsStopped(balls) && !cueBallMoving() &&
+        if (!ui.isNoticeActive() &&
+            cueBallPlacementState != CueBallPlacementState::Dragging &&
+            physics.allBallsStopped(balls) && !cueBallMoving() &&
             !balls[0].isPocketed() && pocketAnimations.empty() &&
-            (!versus || (!versus->hasBallInHand() && !versus->isGameOver() &&
+            (!versus || (!versus->isGameOver() &&
                          !versus->hasShotInProgress()))) {
             aim.draw(window);               // di atas bola agar arah bola target terlihat
             cue.draw(window, balls[0]);
